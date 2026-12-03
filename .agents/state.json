@@ -1,0 +1,24 @@
+{
+  "updated_at": "2026-12-02T18:28:56-03:00",
+  "objective": "Planejamento inicial do Moka concluído: especificação geral e plano de tasks prontos; aguardando decisões do DEV para iniciar a Fase 1.",
+  "task": "Especificação geral (doc/GENERAL_SPECIFICATION.md) e plano inicial (.agents/TODO.md, 46 tasks) criados e validados",
+  "operational_context": "Repositório Moka em esqueleto uv (Python >=3.14, sem uv.lock, sem testes). Documentação humana em doc/; artefatos de agente em .agents/. Nenhum arquivo rastreado foi modificado na sessão.",
+  "human_scope": [
+    "13 decisões [H][BLOCKED] no .agents/TODO.md (TASK-002, 004, 005, 006, 011, 018, 025, 027, 031, 032, 038, 041, 043)",
+    "TASK-014 — modelagem de domínio Task/Project (Learning Value HIGH)"
+  ],
+  "ai_scope": [
+    "Executar tasks [A] e [S] do .agents/TODO.md respeitando dependências e Standing Constraints (Master Spec §23)"
+  ],
+  "open_questions": [
+    "Allowlist do task-scheduler aponta para docs/TODO*.md; artefato migrado para .agents/TODO.md — ajuste do frontmatter global pendente de autorização do DEV",
+    "Autor no pyproject.toml (QuittoGames) diverge de Quitto na Master Spec §25",
+    "doc/arquiteture.drawio vazio (0 bytes) e com typo no nome"
+  ],
+  "blockers": [
+    "13 decisões arquiteturais [H][BLOCKED] do TODO pendentes de aprovação do DEV"
+  ],
+  "validation": "Spec: 1185 linhas, 26 seções, git status sem arquivos rastreados modificados. TODO: 46 tasks TASK-001..046 únicas, formato AGENTS.md §16 completo.",
+  "next_step": "DEV: revisar doc/GENERAL_SPECIFICATION.md e decidir as tasks [H][BLOCKED]; autorizar ajuste do allowlist do task-scheduler para .agents/TODO*.md",
+  "summary": "Sessão de planejamento: Master Spec v0.2 + Context Brief consolidados em doc/GENERAL_SPECIFICATION.md; roadmap Fases 1–8 decomposto em 46 tasks em .agents/TODO.md com ownership [H]/[A]/[S] e 13 gates de decisão do DEV. Estrutura .agents/ inicializada."
+}

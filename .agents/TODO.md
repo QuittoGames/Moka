@@ -426,155 +426,102 @@
 
 ## Blocked
 
-- [ ] [H][BLOCKED] (DEV) TASK-002 — Fase 1: Decidir adoção de tooling
-  candidato (Typer, Pydantic, pytest, Ruff, Pyright)
+- [ ] [H][BLOCKED][ADIADO] (DEV) TASK-002 — Fase 1: Decidir adoção de
+  tooling candidato (Typer, Pydantic, pytest, Ruff, Pyright)
   - Priority: HIGH
-  - Contexto: §3 — "Typer, Pydantic, pytest, Ruff and Pyright are candidate
-    implementation technologies. Their adoption should be justified during
-    project initialization." Inclui explicitamente as decisões abertas
-    "CLI framework" e "Data validation framework" (§24).
+  - Contexto: DEV decidiu "nada ainda" (2026-12-02). Sem ferramentas de dev
+    agora; reabrir quando a Fase 1 exigir. Bloqueia TASK-044 (CLI) e
+    TASK-016 (validação de dados) até decisão.
   - Depends on: None (paralela)
   - Done when: cada candidato tem veredito adotar/recusar COM justificativa
-    registrado pelo DEV; framework de CLI (bloqueia TASK-044) e framework
-    de validação de dados (bloqueia TASK-016) aprovados; nenhuma adoção
-    silenciosa.
+    registrado pelo DEV.
 
-- [ ] [H][BLOCKED] (DEV) TASK-004 — Fase 2: Decidir versão de UUID
-  - Priority: HIGH
-  - Contexto: §7.4/§24 — "exact UUID version is not yet specified"; NÃO
-    presumir v4 ou v7.
-  - Depends on: None (paralela)
-  - Done when: versão aprovada pelo DEV e registrada; bloqueia TASK-014.
-
-- [ ] [H][BLOCKED] (DEV) TASK-005 — Fase 1–2: Decidir schema de
+- [ ] [H][BLOCKED][ADIADO] (DEV) TASK-005 — Fase 1–2: Decidir schema de
   project.json + schema de configuração por nível de projeto
   - Priority: HIGH
-  - Contexto: cobre §24 "Project schema" + Context Brief §17.2 (project
-    JSON) e §17.17 (project-level configuration schema), incluindo: campos
-    de identidade, schema versioning, config de workflow/estados (§7.2),
-    catálogos de category/tags (§7.4) e base para overrides de embedding
-    (§14.2). NÃO inventar campos — decisão do DEV.
-  - Depends on: None (paralela; TASK-004 pode ser decidida em conjunto)
+  - Contexto: DEV decidiu "adiar" (2026-12-02). Fase 2 segue bloqueada até
+    decisão do schema. NÃO inventar campos.
+  - Depends on: None (paralela)
   - Done when: schema completo aprovado pelo DEV e registrado; desbloqueia
     TASK-009, TASK-010, TASK-014, TASK-015, TASK-021, TASK-024.
 
 - [ ] [H][BLOCKED] (DEV) TASK-006 — Fase 1: Decidir timing/plano da
   reorganização para a estrutura §4.2
   - Priority: MEDIUM
-  - Contexto: código atual em `src/moka/apps/domain/` difere da estrutura
-    pretendida `src/moka/{Ports,Services,Domain,Infrastructure,Runtime,
-    Config}`; Context Brief §1.2 proíbe reorganizar código existente
-    silenciosamente. Decisão: mover agora (Fase 1) ou adiar — e até quando.
+  - Contexto: DEV informou (2026-12-02) que a estrutura em camadas
+    (Services etc.) existe em OUTRO PC. Verificação de 2026-12-02:
+    `git log --all` + `git ls-tree origin/main` confirmam que essas pastas
+    NUNCA existiram no git (nem local, nem origin, nem histórico) — trabalho
+    não pushado. Contexto Brief §1.2 proíbe reorganizar código existente
+    silenciosamente. Decisão pendente: mover agora (Fase 1), adiar, ou
+    manter apps/domain e atualizar a spec.
   - Depends on: None (paralela)
   - Done when: DEV decide timing e aprova plano de movimentação; só então
     TASK-007 executa.
 
-- [ ] [H][BLOCKED] (DEV) TASK-011 — Fase 1: Decidir schema do workspace
-  registry (localização + formato)
+- [ ] [H][BLOCKED][ADIADO] (DEV) TASK-041 — Fase 7: Aprovar política de
+  ranking (campos ausentes, calibração de score, método de fusão)
   - Priority: MEDIUM
-  - Contexto: §6.2 — "Exact registry location and schema remain open
-    implementation decisions" (§24 Workspace registry; Context Brief
-    §17.14).
-  - Depends on: TASK-005 (identidade do projeto referenciada no registry)
-  - Done when: localização e schema do registry aprovados pelo DEV;
-    desbloqueia TASK-012.
-
-- [ ] [H][BLOCKED] (DEV) TASK-018 — Fase 2–3: Decidir abordagem de file
-  locking e modelo de acesso a dados concorrente
-  - Priority: HIGH
-  - Contexto: §9.4/§24 — atomic JSON replacement vs mecanismo de lock;
-    Context Brief §17.11 (acesso seguro quando CLI e MCP operam
-    simultaneamente) e §17.12 (locking e updates concorrentes). Deve
-    cobrir JSON e, se aplicável, acesso simultâneo ao storage do Qdrant
-    (relacionado a TASK-032).
-  - Depends on: None (paralela)
-  - Done when: mecanismo aprovado pelo DEV com justificativa; desbloqueia
-    a garantia de concorrência de TASK-026.
-
-- [ ] [H][BLOCKED] (DEV) TASK-025 — Fase 3: Decidir política de lease
-  (duração, expiração, recuperação)
-  - Priority: HIGH
-  - Contexto: §9.3/§24 — "Exact lease durations remain configurable and
-    undecided" (Context Brief §17.13). NÃO inventar default.
-  - Depends on: None (paralela)
-  - Done when: política (valores default + configurabilidade) aprovada
-    pelo DEV; desbloqueia TASK-026.
-
-- [ ] [H][BLOCKED] (DEV) TASK-027 — Fase 4: Decidir formato do índice de
-  metadata e estado/recuperação de indexação
-  - Priority: HIGH
-  - Contexto: §11.1/§24 — "exact derived-index schema remains open";
-    Context Brief §17.3 (metadata index representation) e §17.16 (index
-    consistency and recovery metadata).
-  - Depends on: None (paralela)
-  - Done when: formato do índice + campos de estado de indexação
-    aprovados pelo DEV; desbloqueia TASK-028.
-
-- [ ] [H][BLOCKED] (DEV) TASK-031 — Fase 5: Selecionar modelo de embedding
-  (identidade e configuração)
-  - Priority: HIGH
-  - Contexto: §14/§24 — "Embedding model: Under evaluation" (Context Brief
-    §17.7). Evidência vem de TASK-030; a ESCOLHA é do DEV.
-  - Depends on: TASK-030 (avaliação entregue)
-  - Done when: modelo, revisão e parâmetros (dims, distância, normalização,
-    embedding schema version) aprovados pelo DEV; desbloqueia TASK-033,
-    TASK-034.
-
-- [ ] [H][BLOCKED] (DEV) TASK-032 — Fase 5: Decidir modo de execução
-  Qdrant (local embedded vs local server)
-  - Priority: HIGH
-  - Contexto: §13.4/§24 — "Requires validation"; deve considerar CLI e MCP
-    acessando o mesmo banco simultaneamente (Context Brief §17.10) e não
-    presumir que clientes independentes dividem storage com segurança.
-    Agent Support: rodar a validação comparativa dos dois modos como
-    evidência.
-  - Depends on: None (paralela; validação de suporte pode correr antes)
-  - Done when: evidência de validação dos dois modos entregue e modo
-    final aprovado pelo DEV; desbloqueia TASK-034.
-
-- [ ] [H][BLOCKED] (DEV) TASK-038 — Fase 6: Aprovar implementação de
-  indexação léxica (seleção arquitetural explícita)
-  - Priority: HIGH
-  - Contexto: §22 Fase 6 exige "Select an implementation with explicit
-    architectural approval"; §24 lexical indexing implementation = Open,
-    BM25 = candidato não aprovado (Context Brief §17.4–17.6). Estudo vem
-    de TASK-037; a APROVAÇÃO é do DEV — NUNCA converter sugestão em
-    requisito.
-  - Depends on: TASK-037 (estudo entregue)
-  - Done when: abordagem (ex.: BM25, índice invertido, Qdrant text/sparse)
-    aprovada explicitamente pelo DEV com justificativa; desbloqueia
-    TASK-039.
-
-- [ ] [H][BLOCKED] (DEV) TASK-041 — Fase 7: Aprovar política de ranking
-  (campos ausentes, calibração de score, método de fusão)
-  - Priority: MEDIUM
-  - Contexto: §24 — "Missing-field ranking policy: Open" e "Vector score
-    calibration: Requires experiments" (Context Brief §17.8–17.9); RRF é
-    candidato a fusão (§15.3). Evidência vem de TASK-040; aprovação é do
-    DEV.
+  - Contexto: DEV decidiu "decidir na Fase 7" (2026-12-02). Evidência vem
+    de TASK-040.
   - Depends on: TASK-040 (experimentos entregues)
   - Done when: política de campos ausentes, calibração e método de fusão
     aprovados pelo DEV com base na evidência; desbloqueia TASK-042.
 
-- [ ] [H][BLOCKED] (DEV) TASK-043 — Fase 8: Aprovar schemas/contratos
+- [ ] [H][BLOCKED][ADIADO] (DEV) TASK-043 — Fase 8: Aprovar schemas/contratos
   exatos das tools MCP
   - Priority: HIGH
-  - Contexto: §18/§24 — "Exact MCP tool schemas: Open" (Context Brief
-    §17.15); candidatas: get_project_summary, search_tasks, get_task,
-    get_ready_tasks, create_task, update_task, claim_task, release_task,
-    complete_task, get_task_dependencies. Agent Support: rascunho de
-    proposta; aprovação é do DEV.
+  - Contexto: DEV decidiu "adiar Fase 8" (2026-12-02). Candidatas:
+    get_project_summary, search_tasks, get_task, get_ready_tasks,
+    create_task, update_task, claim_task, release_task, complete_task,
+    get_task_dependencies.
   - Depends on: None (paralela)
-  - Done when: contratos (nomes, parâmetros, formatos de resultado,
-    sumário vs documento completo) aprovados pelo DEV; desbloqueia
-    TASK-045.
+  - Done when: contratos aprovados pelo DEV; desbloqueia TASK-045.
 
 ---
 
 ## Completed
 
-- _Nenhuma task concluída sob este TODO ainda. Estado baseline verificado
-  na criação (ver cabeçalho); marcação exige evidência._
+- [x] [H] (DEV) TASK-004 — Fase 2: Versão de UUID definida (OD-01)
+  - Decisão: **UUIDv7** (time-ordenado). Registrado 2026-12-02.
+  - Desbloqueia: TASK-014.
+
+- [x] [H] (DEV) TASK-011 — Fase 1: Localização do registry workspace (OD-10)
+  - Decisão: **~/.config/moka/** (XDG). Registrado 2026-12-02.
+  - Desbloqueia: TASK-012 (aguarda ainda TASK-010/TASK-005).
+
+- [x] [H] (DEV) TASK-018 — Fase 2–3: Abordagem de concorrência JSON (OD-11/12)
+  - Decisão: **só atomic replace** (último escritor vence, sem lockfile).
+    Registrado 2026-12-02.
+  - Desbloqueia: garantia de concorrência de TASK-026 (aguarda ainda TASK-022).
+
+- [x] [H] (DEV) TASK-025 — Fase 3: Política de lease (OD-13)
+  - Decisão: **1 hora default**, configurável por projeto. Registrado
+    2026-12-02.
+  - Desbloqueia: TASK-026 (aguarda ainda TASK-022).
+
+- [x] [H] (DEV) TASK-027 — Fase 4: Formato do índice de metadata (OD-03/18)
+  - Decisão: **JSON agregado único por projeto** (index/metadata.json).
+    Registrado 2026-12-02.
+  - Desbloqueia: TASK-028 (aguarda ainda TASK-014).
+
+- [x] [H] (DEV) TASK-031 — Fase 5: Modelo de embedding (OD-07)
+  - Decisão: **paraphrase-multilingual-MiniLM-L12-v2** (CPU, local,
+    multilingual). Sujeito a validação de dimensão/performace na Fase 5
+    antes de fixar definitiva. Registrado 2026-12-02.
+  - Desbloqueia: TASK-033 (aguarda ainda TASK-009).
+
+- [x] [H] (DEV) TASK-032 — Fase 5: Modo de execução Qdrant (OD-06)
+  - Decisão: **servidor local** (CLI e MCP conectam ao mesmo servidor).
+    Registrado 2026-12-02.
+  - Desbloqueia: TASK-034 (aguarda ainda TASK-033 e TASK-028).
+
+- [x] [H] (DEV) TASK-038 — Fase 6: Estudo de busca léxica autorizado (OD-04/05)
+  - Decisão: **estudo comparativo autorizado** (TASK-037 pode rodar; aprovação
+    da implementação continua pendente dos resultados — não é aprovação
+    arquitetural definitiva). Registrado 2026-12-02.
+  - Desbloqueia: TASK-037; TASK-039 ainda aguarda aprovação da implementação
+    após o estudo.
 
 ---
 

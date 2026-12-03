@@ -3,7 +3,7 @@ from pathlib import Path
 from re import I
 from typing import List
 
-from moka.core.domain.Interfaces.Config import Config
+from moka.domain.interfaces.Config import Config
 
 @dataclass
 class Project:

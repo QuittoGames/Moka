@@ -4,7 +4,7 @@ from platform import platform
 from pydoc import cli
 from tkinter.filedialog import askopenfile
 
-from moka.core.domain.Interfaces.Config import Config
+from moka.domain.interfaces.Config import Config
 
 @dataclass
 class GlobalConfig(Config):

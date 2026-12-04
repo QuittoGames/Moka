@@ -1,7 +1,6 @@
 from enum import Enum
 
-
-class Categorys(Enum):
+class Categories(Enum):
 	BUG = "Bug"
 	FEATURE = "Feature"
 	FOR_DEV = "For Dev"

@@ -1,0 +1,11 @@
+from enum import Enum
+
+class State(Enum):
+    CAPTURED = "CAPTURED"
+    PLANNING = "PLANNING"
+    READY = "READY"
+    IN_PROGRESS = "IN_PROGRESS"
+    BLOCKED = "BLOCKED"
+    REVIEW = "REVIEW"
+    COMPLETE = "COMPLETE"
+    CANCELLED = "CANCELLED"

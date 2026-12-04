@@ -9,6 +9,5 @@ from moka.domain.interfaces.Config import Config
 class Project:
     name:str
     path: Path
-    categorys: List[str]
 
-    localConfig: Config
+    tasksPath:Path = ".moka/tasks.json"

@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "OpenCode Quick Edit",
+      "type": "shell",
+      "command": "opencode run -m nvidia/nemotron-3.5-lightning:free \"No arquivo ${relativeFile}, linhas ${lineNumber} (seleção: ${selectedText}), faça o seguinte: ${input:promptOpenCode}. Edite o arquivo diretamente e seja direto.\"",
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "close": true
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "promptOpenCode",
+      "type": "promptString",
+      "description": "O que o OpenCode deve fazer neste trecho?"
+    }
+  ]
+}

@@ -1,13 +1,24 @@
 from dataclasses import dataclass
 from pathlib import Path
-from re import I
-from typing import List
 
-from moka.domain.interfaces.Config import Config
 
-@dataclass
+@dataclass(frozen=True)
 class Project:
-    name:str
+    name: str
     path: Path
 
-    tasksPath:Path = ".moka/tasks.json"
+    @property
+    def moka_path(self) -> Path:
+        return self.path / ".moka"
+
+    @property
+    def tasks_path(self) -> Path:
+        return self.moka_path / "tasks.json"
+
+    @property
+    def config_path(self) -> Path:
+        return self.moka_path / "config.json"
+
+    @property
+    def history_path(self) -> Path:
+        return self.moka_path / "history.jsonl"

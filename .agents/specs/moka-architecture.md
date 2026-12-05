@@ -6,8 +6,8 @@
 | **Project** | Moka |
 | **Status** | **Draft for DEV review** |
 | **Date** | 2026-12-03 |
-| **Revision** | rev. 2 — §6 refreshed against the working-tree snapshot of 2026-12-03T21:20-03:00; no C1–C11 decision, gap classification or open question changed |
-| **Repository revision at authoring** | branch `main`, HEAD `eee080f` ("Fix Struture of project"), upstream `origin/main` in sync; the **committed** state is HEAD, and the working tree is an uncommitted in-progress snapshot recorded separately in §6.7 |
+| **Revision** | rev. 2 — §6 refreshed against the working-tree snapshot of 2026-12-03T21:50-03:00, with §4.6/§4.8/§4.10 and §10.1 re-aligned; no C1–C11 decision, gap classification or open question changed |
+| **Repository revision at authoring** | branch `main`, HEAD `eee080f` ("Fix Struture of project"), upstream `origin/main` in sync; the **committed** state is HEAD, and the working tree is an uncommitted in-progress snapshot recorded separately in §6.7. **Superseded:** HEAD advanced to `fc1de50` after this revision (§6) |
 | **Toolchain at authoring** | Python 3.14.7, uv 0.12.8 |
 | **Complements** | `doc/GENERAL_SPECIFICATION.md` (product specification, v1.0 draft) |
 | **Supersedes** | Only the specific points enumerated in §8 of this document |
@@ -60,7 +60,7 @@ Every non-trivial statement in this document carries exactly one label:
 | Reference structure (authoring brief §C) | Organizational reference, explicitly *not* an order to create everything | §5 |
 | Observed repository state (authoring brief §D) | Claimed FACT — **independently re-verified and partially corrected**, see §6.6 | §6, §7 |
 | `pyproject.toml` | FACT | §6.1 |
-| `src/moka/**` (9 modules) | FACT | §6.2–§6.4 |
+| `src/moka/**` (8 modules at HEAD; 11 `.py` files in the working tree at the snapshot) | FACT | §6.2–§6.4 |
 | `doc/GENERAL_SPECIFICATION.md` §9.2, §21, §23, §25 | FACT (as a document), source of supersessions | §8 |
 | `.agents/TODO.md` | FACT (as a document), source of conflicts | §8.2 |
 | `.agents/state.json` | FACT (as a document) | §6.1, §8.2 |
@@ -137,7 +137,7 @@ Every non-trivial statement in this document carries exactly one label:
 
 ### 3.5 What this model does not authorize
 
-**[DECISION]** The model does **not** authorize creating `ProjectContext`, `Runtime`, `GlobalConfig`, `ProjectConfig`, `ResolvedConfig` or any other named concept as a class. It is guidance for how responsibilities should be organized *if and when* they are implemented. §5.4 and §11 restate this as a hard rule.
+**[DECISION]** The model does **not** authorize creating `ProjectContext`, `Runtime`, `GlobalConfig`, `ResolvedConfig` or any other named concept as a class. It is guidance for how responsibilities should be organized *if and when* they are implemented. §5.4 and §11 restate this as a hard rule.
 
 ---
 ## 4. Approved architectural decisions (C1–C11)
@@ -217,9 +217,10 @@ Each subsection reproduces the approved decision, derives its structural consequ
 
 **Current compliance: `Conflitante`.**
 
-- **FACT** `src/moka/domain/enums/Categorys.py:4-7` hardcodes `BUG = "Bug"`, `FEATURE = "Feature"`, `FOR_DEV = "For Dev"`, `FOR_AGENT = "For Agent"` (HEAD; the working tree differs only by one removed blank line, §6.7).
+- **FACT** `src/moka/domain/enums/Categorys.py` hardcodes `BUG = "Bug"`, `FEATURE = "Feature"`, `FOR_DEV = "For Dev"`, `FOR_AGENT = "For Agent"` at HEAD. In the working-tree snapshot that file is **deleted** and a correctly-spelled `Categories.py` (untracked, 7 lines) exists instead (§6.7).
+- **FACT** `src/moka/domain/enums/Priority.py` (working tree, untracked) adds a further fixed vocabulary with a single member `NORMAL`. C6 says nothing about priority; whether it should stay fixed or become configurable is **UNKNOWN**.
 - **FACT** `src/moka/domain/enums/Tags.py:4-6` hardcodes `DOCKER = "Docker"`, `PERFORMACE = "Performace"` at HEAD; the file is **deleted in the working-tree snapshot** (§6.7). The deletion alone does not satisfy C6: no configuration-backed tag source exists, so tags are simply unavailable at the snapshot.
-- **INFERENCE** Hardcoded category values (and, at HEAD, tag values) directly contradict "categories and tags are project-configurable". Adding a value today still requires editing source code. This remains the **only** `Conflitante` decision in this document and the highest-priority structural conflict.
+- **INFERENCE** Hardcoded category values (and, at HEAD, tag values) directly contradict "categories and tags are project-configurable". Adding a value today still requires editing source code. The `Categorys` → `Categories` rename fixes spelling only; it does not make categories configurable, and deleting `Tags.py` removes values without providing a configuration source. This remains the **only** `Conflitante` decision in this document and the highest-priority structural conflict.
 - **FACT** `src/moka/domain/enums/State.py:3-11` (working tree, untracked) defines eight statuses in code — `CAPTURED`, `PLANNING`, `READY`, `IN_PROGRESS`, `BLOCKED`, `REVIEW`, `COMPLETE`, `CANCELLED`, each with `value == name` — consistent with C6's "states are fixed in code".
 - **FACT** The eight-member `State` exists only in the working tree; HEAD has no `State.py`. At the snapshot the enum compiles and imports (§6.4 V-4/V-7) and no longer carries the tuple-value defect of the earlier three-member version (§6.5 D-02).
 - **INFERENCE** `State` is C6-compatible in kind and now matches the eight default states of `doc/GENERAL_SPECIFICATION.md` §6.1 in count; the remaining divergence is naming (`COMPLETE` vs `DONE`). Reconciling the name is not decided here.
@@ -246,7 +247,7 @@ Each subsection reproduces the approved decision, derives its structural consequ
 **Current compliance: `Ausente`.**
 
 - **FACT** No task document exists in the repository. There is no `.moka/` directory, no `tasks/`, no task JSON, and no index manifest.
-- **FACT** `Task` (`src/moka/domain/models/Task.py:10-27`, working tree) declares `id`, `title`, `state`, `priority`, `tags`, `category`, `createdAt`, `updateAt`, `completed_at`, `depends_on`, `references`; none is indexing metadata (content hash, model identity, indexed-at, pending/failed marker). The module does not currently compile (§6.5 D-09).
+- **FACT** `Task` (`src/moka/domain/models/Task.py`, working tree, untracked) models identity, title, state, priority, tags, category, creation/update timestamps, completion, dependencies, subtasks and references. None of these is indexing metadata (content hash, model identity, indexed-at, pending/failed marker), and there is no serialization. The module does not compile at the snapshot (§6.5 D-09).
 - **INFERENCE** The absence of per-task indexing metadata is therefore a recorded fact, not an implementation gap to be closed now. C8 explicitly instructs to record the absence and not implement it in this stage.
 - **FACT** `.agents/TODO.md` TASK-027 records "Formato do índice de metadata (OD-03/18) — Decisão: **JSON agregado único por projeto** (index/metadata.json)". That is a separate-manifest design and therefore conflicts with C8. Recorded in §8.2.
 
@@ -270,7 +271,7 @@ Each subsection reproduces the approved decision, derives its structural consequ
 
 **Current compliance: `Ausente`.**
 
-- **FACT** No claim, lease, reservation or executor concept exists in `src/moka/`. `Task` has no `assignee`, `claimed_by`, `agent_id` or `harness` field among its eleven fields (`src/moka/domain/models/Task.py:10-27`, working tree).
+- **FACT** No claim, lease, reservation or executor concept exists in `src/moka/`. `Task` has no `assignee`, `claimed_by`, `agent_id` or `harness` field (`src/moka/domain/models/Task.py`, working tree).
 - **FACT** No MCP client identity handling exists (`src/moka/adapters/mcp/` is empty).
 - **INFERENCE** C10 is consistent with `doc/GENERAL_SPECIFICATION.md` §4.3 FR-A5 ("client metadata is self-reported and must never be treated as authenticated identity"); C10 confirms that framing and adds the instruction not to replace the origin identity.
 
@@ -331,9 +332,9 @@ moka/
 
 **[INFERENCE]** The reference structure contains a `config/ConfigResolver.py` and a `runtime/ProjectContext.py` that are named after concepts discussed in the conceptual framing (§B). Their presence in the reference does not authorize their creation; §3.5 and §5.4 apply.
 
-**[DECISION]** Configuration scopes are `GlobalConfig` (user) and `ProjectConfig` (project), with the previously discussed precedence `Defaults → GlobalConfig → ProjectConfig → CLI Overrides → ResolvedConfig`. Do not reimplement configuration or change its semantics.
+**[DECISION — DEV update, 2026-12-05]** Keep `GlobalConfig` as the typed user-level configuration model. Project-local overrides are read by `ConfigService` from the path exposed by `Project.config_path` and remain plain configuration data; do not create a separate `ProjectConfig` model. Preserve precedence `Defaults → GlobalConfig → Project-local data → CLI Overrides → ResolvedConfig`.
 
-**[INFERENCE]** That precedence is a recorded prior discussion, not a requirement implemented anywhere in the code today; no `ProjectConfig`, no `ConfigResolver` and no override chain exists (§6).
+**[INFERENCE — baseline superseded]** The implementation now has a `ConfigService` boundary for global and project-local file access and a `ConfigResolver` for precedence composition. The repository baseline in §6 predates these changes and must not be used to describe the current code.
 
 ### 5.4 Status of the structure
 
@@ -353,14 +354,15 @@ All statements in this section are **FACT** unless labelled otherwise. Verificat
 
 **Snapshot rule.** The normative implemented state is HEAD `eee080f`. The working tree is uncommitted, in-progress Human-Scope work, recorded separately in §6.7 as a snapshot taken at **2026-12-03T21:50-03:00**. Statements marked *(working tree)* describe that snapshot only; they are not part of the committed architecture. **The working tree changed repeatedly while this revision was being written** (the `Task` model and the enum set were edited several times), so working-tree details here are point-in-time evidence, not a stable contract.
 
-### 6.1 Repository and toolchain
+**[FACT] Baseline superseded after this revision was written.** The repository then advanced through `5b5d165` ("Add enums for Categories, Priority, and State; implement Task model"), `8a2ba78` ("merge") and `fc1de50` ("Implement configuration system with scopes, loader and composition root"). HEAD is now **`fc1de50`**, with 14 tracked modules — including `config/ConfigResolver.py`, `config/models/ProjectConfig.py`, `domain/enums/ConfigScope.py`, `infra/persistence/RegisteryService.py` and `runtime/MokaAplication.py` — and `Tags.py`, `Categorys.py` and `runtime/Runtime.py` no longer exist at HEAD. Sections §6 and §7 below still describe `eee080f` plus the 21:50 working-tree snapshot and **must be re-baselined**; the new modules were not analyzed in this revision.
 
+### 6.1 Repository and toolchain
 
 | Fact | Evidence |
 |---|---|
 | Branch `main`, HEAD `eee080f` ("Fix Struture of project"), in sync with `origin/main`. | `git rev-parse HEAD`, `git status --short --branch`. |
 | Parent commit is `dd3ed06` ("Merge branch 'main' of https://github.com/QuittoGames/Moka"). | `git log --oneline -6`. |
-| HEAD tracks exactly 8 modules under `src/moka/`: `Main.py`, `__init__.py`, `config/models/GlobalConfig.py`, `domain/enums/Categorys.py`, `domain/enums/Tags.py`, `domain/interfaces/Config.py`, `domain/models/Project.py`, `runtime/Runtime.py`. | `git ls-tree -r --name-only HEAD -- src/moka`. |
+| HEAD `eee080f` tracks exactly 8 modules under `src/moka/`: `Main.py`, `__init__.py`, `config/models/GlobalConfig.py`, `domain/enums/Categorys.py`, `domain/enums/Tags.py`, `domain/interfaces/Config.py`, `domain/models/Project.py`, `runtime/Runtime.py`. | `git ls-tree -r --name-only eee080f -- src/moka`. |
 | Nothing is staged. | `git status --porcelain=v1`. |
 | Working tree at the snapshot (§6.7): `D domain/enums/Categorys.py`, `D domain/enums/Tags.py`, `?? .agents/specs/`, `?? domain/enums/Categories.py`, `?? domain/enums/Priority.py`, `?? domain/enums/State.py`, `?? domain/models/Task.py`. | `git status --porcelain=v1` at 2026-12-03T21:50-03:00. |
 | Python 3.14.7; uv 0.12.8. | `python --version`, `uv --version`. |
@@ -464,6 +466,9 @@ Recorded so that no implementer mistakes them for intentional design.
 | **D-06** | `Project.localConfig` has no default, so `Project` cannot be constructed from the three documented fields alone. | FACT | `domain/models/Project.py:14`. |
 | **D-07** | `Project.categorys` is a plural list of strings, while the product model treats category as a single primary classification. | FACT (field) / INFERENCE (conflict with product model) | `domain/models/Project.py:12`. |
 | **D-08** | Unused imports: `re.I` in `Project.py` and `Runtime.py`; `ast.Global` in `Runtime.py`; `field`, `pydoc.cli`, `tkinter.filedialog.askopenfile` in `GlobalConfig.py`. | FACT | Module headers. |
+| **D-09** | `Task.py` does not compile: `SyntaxError: invalid syntax` at line 40 (`return [if self.depends_on is not None else self.depends_on]`). | FACT | V-1, V-3. Untracked, in-progress file; **not** a regression of the refactor. |
+| **D-10** | The working tree deletes `Categorys.py` and `Tags.py` and adds `Categories.py`, so the committed enum vocabulary and the working-tree vocabulary disagree. | FACT | `git status --porcelain=v1`; V-9. Not a defect to fix here — an uncommitted rename in progress. |
+| **D-11** | `Priority` is a new fixed single-member enum (`NORMAL`), outside the C6 vocabulary discussion. | FACT / UNKNOWN (whether it should stay fixed) | `domain/enums/Priority.py`; V-8. |
 
 **[DECISION]** These defects are **not** to be fixed by this specification. Fixing them is implementation work and requires the normal workflow and, where they touch contracts, the DEV's decision. They are recorded because an implementer will otherwise re-discover them and may mistake them for intended structure.
 
@@ -477,18 +482,25 @@ Recorded so that no implementer mistakes them for intentional design.
 | The tree contains no `Task.py` and no `State.py`. | Both exist on disk and are **untracked** (`domain/models/Task.py`, `domain/enums/State.py`). |
 | (not mentioned) | `.agents/TODO.md` and `.agents/state.json` are tracked files in the repository. |
 
-**[INFERENCE]** The two untracked modules were added after the refactor commit. Their authorship is not recorded in Git history. They are part of the current working tree and are therefore part of "the current implemented state", but they are not part of the committed architecture.
+**[INFERENCE]** The untracked modules (`Task.py`, `State.py`, `Categories.py`, `Priority.py`) were added after the refactor commit. Their authorship is not recorded in Git history. They are part of the current working tree but not of the committed architecture, and `Task.py` does not compile at the snapshot (D-09).
 
-### 6.7 Working-tree drift observed during authoring
+### 6.7 Working-tree snapshot (uncommitted, Human Scope)
 
-**[FACT]** Between the verification pass recorded in §6.1–§6.5 and the final write of this document, the working tree changed without any write from this specification. `git status --short` at the end of authoring reports:
+Snapshot taken **2026-12-03T21:50-03:00** with `git status --porcelain=v1`. None of these entries is attributed to this specification, none was reverted, and none is part of HEAD `eee080f`.
 
-- `modified: src/moka/domain/enums/Categorys.py` — one blank line removed before `class Categorys(Enum):`; no semantic change.
-- `deleted: src/moka/domain/enums/Tags.py` — the file still exists at HEAD but is removed from the working tree.
+| Entry | Evidence at the snapshot | Spec impact |
+|---|---|---|
+| `D src/moka/domain/enums/Categorys.py` | Tracked at HEAD, deleted in the working tree. | C6 stays `Conflitante`; see §4.6. |
+| `D src/moka/domain/enums/Tags.py` | Tracked at HEAD, deleted in the working tree. | Tags become unavailable rather than configurable; no configuration-backed replacement exists (§4.6). |
+| `?? src/moka/domain/enums/Categories.py` | 7 lines; imports successfully (V-8). | Correctly-spelled successor of `Categorys`; an in-progress rename, not a decided contract change. |
+| `?? src/moka/domain/enums/Priority.py` | 4 lines; single member `NORMAL` (V-8). | New fixed vocabulary; C6 does not cover priority (D-11). |
+| `?? src/moka/domain/enums/State.py` | 11 lines; 8 members with `value == name` (V-4, V-7). | C6 status vocabulary now present in code, but untracked and named `COMPLETE` where `doc/GENERAL_SPECIFICATION.md` §6.1 uses `DONE`. |
+| `?? src/moka/domain/models/Task.py` | 113 lines; does not compile (V-1, V-3). | C7/C8/C10 stay `Ausente`: no persistence, indexing metadata or executor field exists (§4.8, §4.10). |
+| `?? .agents/specs/` | This document. | None. |
 
-**[INFERENCE]** These are uncommitted edits made outside this specification (Human Scope). They are not attributed to this document, were not reverted, and are not reflected in §4.6's `Conflitante` assessment, which describes HEAD plus the two untracked modules.
+**[FACT]** The working tree changed repeatedly while this revision was written: `Categorys.py` went from *modified* to *deleted*, and `Task.py` was rewritten several times (observed at 27, 107 and 113 lines, with the syntax error moving from line 18 to line 40). Working-tree statements in §6 are therefore point-in-time evidence only.
 
-**[DECISION]** This specification does not resolve, complete or judge that in-progress change. If the removal of `Tags.py` is intended as a step toward C6 (configurable tags), the C6 assessment in §4.6 must be re-evaluated once the change is committed.
+**[DECISION]** This specification does not resolve, complete or judge that in-progress work. Once the enum rename and the `Task` model are committed, §4.6, §4.8, §4.10 and §6 must be re-baselined against the new HEAD.
 
 ---
 
@@ -505,9 +517,9 @@ Recorded so that no implementer mistakes them for intentional design.
 | **C5** Concurrency | `Ausente` | — | No persistence, no write path, no coordinator boundary; `infra/persistence/` does not exist. | `src/moka/infra/` contents. |
 | **C6** Status/categories/tags | **`Conflitante`** | `State` enum in `domain/enums/` (statuses in code — correct in kind). | `Tags` and `Categorys` are hardcoded Python enums, contradicting "project-configurable". `State` is incomplete and carries D-02. | `domain/enums/Tags.py:4-6`; `domain/enums/Categorys.py:4-8`; `domain/enums/State.py:3-6`. |
 | **C7** Index synchronization | `Ausente` | — | No persistence, no indexing attempt, no pending-state recording, no manual recovery command. | No persistence or indexing code. |
-| **C8** Synchronization state | `Ausente` | — | No task JSON exists, therefore no per-task indexing metadata exists (recorded absence, per C8). **Plan-level conflict in TASK-027 (§8.2).** | `domain/models/Task.py:4-8`; no `.moka/`. |
+| **C8** Synchronization state | `Ausente` | — | No task JSON exists, therefore no per-task indexing metadata exists (recorded absence, per C8). **Plan-level conflict in TASK-027 (§8.2).** | `domain/models/Task.py`; no `.moka/`. |
 | **C9** Search | `Ausente` | `services/search/` exists (empty). | No public search port, no lexical/vector mechanism, no strategy coordination. | `services/search/` empty. |
-| **C10** Executor identity | `Ausente` | — | No claim/lease concept, no executor field, no MCP identity handling. | `domain/models/Task.py:4-8`; `adapters/mcp/` empty. |
+| **C10** Executor identity | `Ausente` | — | No claim/lease concept, no executor field, no MCP identity handling. | `domain/models/Task.py`; `adapters/mcp/` empty. |
 | **C11** CLI | `Ausente` | `adapters/cli/` exists (empty); console script registered. | `main()` ignores arguments entirely; no commands. No contradiction (no interactive menu). | `Main.py:1-2`; `pyproject.toml:12-13`; V-9. |
 
 **Summary:** 1 `Conflitante` (C6) · 2 `Parcialmente compatível` (C1, C2) · 1 `Estruturalmente compatível` (C4) · 7 `Ausente` (C3, C5, C7, C8, C9, C10, C11).
@@ -588,12 +600,12 @@ Recorded so that no implementer mistakes them for intentional design.
 
 | §23 statement | Current reality |
 |---|---|
-| §1.3, §23.1: source is `src/moka/apps/domain/` with "four Python files". | Source is the lowercase reference tree with 9 modules plus 7 empty directories (§6.2). |
+| §1.3, §23.1: source is `src/moka/apps/domain/` with "four Python files". | Source is the lowercase reference tree: 8 tracked modules at HEAD plus empty directories, with further uncommitted modules in the working tree (§6.2). |
 | §23.1: "No `.agents/` directory or operational state exists." | `.agents/TODO.md` and `.agents/state.json` exist and are tracked. |
 | §23.1: "doc/ contains exactly one file: arquiteture.drawio." | `doc/GENERAL_SPECIFICATION.md` also exists and is tracked. |
 | §23.2 INC-01: "Existing layout is `src/moka/apps/domain/{Models,Enums}`". | No longer true; the layout is lowercase and matches the approved reference. INC-01 is **resolved by the refactor commit `eee080f`**. |
 | §23.2 INC-11 / §23.4: `doc/arquiteture.drawio` is 0 bytes; git status could not be executed. | Not re-verified at authoring time — **UNKNOWN** whether the drawio file still exists or is still empty. Git status **was** executed (§6.1). |
-| §23.4: "UNKNOWN — whether the working tree was clean". | Resolved: nothing staged; two untracked modules (§6.1). |
+| §23.4: "UNKNOWN — whether the working tree was clean". | Resolved: nothing staged; the uncommitted working-tree changes are recorded in §6.7. |
 
 **[FACT]** The following §23 findings remain valid and are **not** superseded: INC-02 (hardcoded enums conflict with configurable categories/tags — now also reinforced by C6 and extended to `State`), INC-03 (misspelled identifiers), INC-04 (`Project.categorys` plural list), INC-05 (README stub), INC-06 (no tests, no tooling), INC-08 (no `license` field), INC-09 (placeholder description), INC-10 (no `uv.lock`).
 
@@ -623,7 +635,7 @@ Recorded so that no implementer mistakes them for intentional design.
 - **UNKNOWN** Whether `doc/arquiteture.drawio` still exists, and whether it is still empty. Not re-verified at authoring time.
 - **UNKNOWN** Whether test directories should follow the lowercase convention of the approved reference (§8.1). No `tests/` exists.
 - **UNKNOWN** Whether `State` should be renamed to match the eight states of `doc/GENERAL_SPECIFICATION.md` §6.1, or whether the product spec's state set is itself to be revised. D-03 records the divergence; it does not decide it.
-- **UNKNOWN** The authorship and intent of the two untracked modules (`Task.py`, `State.py`). Git history does not record them (§6.6).
+- **UNKNOWN** The authorship and intent of the untracked modules (`Task.py`, `State.py`, `Categories.py`, `Priority.py`). Git history does not record them (§6.6).
 
 ---
 
@@ -637,14 +649,14 @@ Recorded so that no implementer mistakes them for intentional design.
 |---|---|---|---|
 | **SC-01** | The package tree under `src/moka/` contains only the reference directory names (`domain/`, `services/`, `infra/`, `adapters/`, `config/`, `runtime/`) plus `Main.py` and `__init__.py`; no `apps/`, `core/`, or `Ports/` directory exists. | §5.1, §8.1 | **PASS** (§6.2). |
 | **SC-02** | No main architectural directory uses PascalCase. | §5.1, §8.1 | **PASS** (§6.2). |
-| **SC-03** | Every module that exists imports without executing configuration I/O at import time — with the single documented exception of the pre-existing D-01 defect. | §5.1, §6.4 | **FAIL** — `moka.runtime.Runtime` raises `FileNotFoundError` on import (D-01, V-5). Recorded, not fixed here. |
-| **SC-04** | `python -m compileall -q src` exits 0. | §6.4 V-1 | **PASS**. |
-| **SC-05** | The declared console script is `moka.Main:main` in `pyproject.toml` **and** in the built wheel's `entry_points.txt`. | §6.4 V-8/V-9 | **PASS**. |
-| **SC-06** | The distribution builds (`uv build`) and the wheel contains every module present under `src/moka/`. | §6.4 V-8 | **PASS**. |
+| **SC-03** | Importing a module does not execute configuration I/O at import time. | §5.1, §6.4 | **FAIL** — `moka.runtime.Runtime` raises `FileNotFoundError` on import (D-01, V-5). `Task.py` also fails to import, but for a syntax error rather than configuration I/O (SC-04). |
+| **SC-04** | `python -m compileall -q src` exits 0. | §6.4 V-1 | **FAIL** at the snapshot — exit 1, `Task.py:40` `SyntaxError` (D-09). The failing file is untracked in-progress work; every tracked module compiles. |
+| **SC-05** | The declared console script is `moka.Main:main` in `pyproject.toml` **and** in the built wheel's `entry_points.txt`. | §6.4 V-10 | **PASS** at authoring; not re-run at this snapshot. |
+| **SC-06** | The distribution builds (`uv build`) and the wheel contains every module present under `src/moka/`. | §6.4 V-10 | **PASS** at authoring; not re-run at this snapshot. |
 | **SC-07** | No package is populated with placeholder files that have no responsibility. | §5.4 | **PASS** — empty directories exist, but they contain no placeholder modules. |
-| **SC-08** | No file outside the reference structure's responsibility map exists under `src/moka/`. | §5.2 | **PASS** — 9 modules, all mappable (§6.3). |
+| **SC-08** | No file outside the reference structure's responsibility map exists under `src/moka/`. | §5.2 | **PASS** — 8 modules at HEAD, 11 `.py` files in the working tree, all mappable (§6.3). |
 
-**[INFERENCE]** SC-03 is the only failing structural criterion, and it fails for a defect that predates the refactor. It is listed as a criterion because C2 makes it a genuine architectural requirement, not merely a bug: Runtime must be able to start before anything else is available.
+**[INFERENCE]** Two structural criteria fail at the snapshot. SC-03 fails for a defect that predates the refactor, and it is listed as a criterion because C2 makes it a genuine architectural requirement, not merely a bug: Runtime must be able to start before anything else is available. SC-04 fails only because of the untracked, in-progress `Task` model (D-09); no tracked module fails to compile, so this is not a refactor regression.
 
 ### 10.2 Group B — future implementation criteria
 
@@ -679,9 +691,9 @@ Each criterion is written at the level the corresponding decision fixes, and del
 **[DECISION]** This specification does not, and must not be used to:
 
 1. **Implement code.** No source file, test, `pyproject.toml`, `README.md`, `doc/` file, `.agents/TODO.md` or `.agents/state.json` is modified by it. The only artifact it creates is this file.
-2. **Create the classes it names.** `Runtime`, `ProjectContext`, `GlobalConfig`, `ProjectConfig`, `ResolvedConfig`, `ConfigResolver`, `Bootstrap` and `SearchServices` appear here as concepts and reference locations, not as an instruction to create them (§3.5, §5.4).
+2. **Create the classes it names.** `Runtime`, `ProjectContext`, `GlobalConfig`, `ResolvedConfig`, `ConfigResolver`, `Bootstrap` and `SearchServices` appear here as concepts and reference locations, not as an instruction to create them (§3.5, §5.4).
 3. **Change document formats.** C8 forbids it in this stage; no field, filename or schema is introduced here.
-4. **Change configuration semantics.** The `Defaults → GlobalConfig → ProjectConfig → CLI Overrides → ResolvedConfig` precedence is recorded as a prior discussion, not reimplemented or reinterpreted.
+4. **Change configuration semantics.** The `Defaults → GlobalConfig → Project-local data → CLI Overrides → ResolvedConfig` precedence is established and must remain unchanged.
 5. **Resolve open decisions.** §9 is preserved, not answered.
 6. **Approve anything.** See §1.1.
 7. **Replace `doc/GENERAL_SPECIFICATION.md`.** Product requirements, domain schema, lifecycle, search behavior, failure handling, data integrity and testing strategy remain there.

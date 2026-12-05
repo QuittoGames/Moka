@@ -1,17 +1,11 @@
-from pathlib import Path
-
-from moka.config.models.GlobalConfig import GlobalConfig
-from moka.config.models.ProjectConfig import ProjectConfig
 from moka.runtime.MokaAplication import MokaAplication
+from moka.services.config.ConfigService import ConfigService
 
 
 def main() -> None:
-    globalConfig = GlobalConfig.load()
-    MokaAplication.initialize(config=globalConfig)
+    global_config = ConfigService.load_global()
+    MokaAplication.initialize(config=global_config)
 
 
-def initProject(projectRoot: Path) -> MokaAplication:
-    projectConfig = ProjectConfig.load(projectRoot)
-    app = MokaAplication.getInstance()
-    app.projectConfig = projectConfig
-    return app
+if __name__ == "__main__":
+    main()

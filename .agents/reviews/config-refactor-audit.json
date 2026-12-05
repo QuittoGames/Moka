@@ -1,0 +1,213 @@
+{
+  "schema_version": "1.0",
+  "artifact_type": "independent-architecture-and-implementation-audit",
+  "artifact_id": "config-refactor-audit",
+  "created_at": "2026-12-05",
+  "language": "pt-BR",
+  "how_to_read": "Leia executive_verdict e merge_recommendation primeiro. Cada item de findings[] tem id, severity, file, location, problem, impact, proposed_correction, evidence e status. architectural_notes e functional_notes explicam o raciocínio. test_results[] contém comandos e resultados reais. verified e not_verified delimitam a confiança. O Markdown equivalente está em doc/audits/config-refactor-audit.md.",
+  "audit": {
+    "repository": "https://github.com/QuittoGames/Moka",
+    "pr": 1,
+    "pr_url": "https://github.com/QuittoGames/Moka/pull/1",
+    "base_branch_at_audit": "main",
+    "target_branch": "feat/config-service-contract",
+    "audited_commit": "d5bc3545642e6575946887cc36738d04ce38e396c37f1e18ab77eb4aac548ae8",
+    "main_commit": "6ea20e3",
+    "feature_commits": ["fa25ba6", "d5bc354"],
+    "auditor": "chat (main agent) — auditoria independente, sem assumir o papel de implementador",
+    "environment": "Windows (win32), Python 3.14.3 em .venv, uv 0.12.8",
+    "scope_note": "Auditado o conteúdo commitado da branch. A edição não commitada de .agents/specs/moka-architecture.md foi tratada separadamente (F-6) e preservada em stash, não entrando no merge."
+  },
+  "executive_verdict": "APPROVED WITH MINOR ISSUES",
+  "merge_recommendation": {
+    "safe_to_merge": true,
+    "recommended_target": "dev",
+    "blocking_findings": [],
+    "recommended_before_merge": [
+      "F-1 (correção de uma linha, recomendada)",
+      "F-6 (resolver estado da spec; não commitar a edição stale da working tree)"
+    ],
+    "notes": "Nenhum achado quebra funcionalidade ou viola a arquitetura aprovada. A branch é fast-forward em relação a main, mas dev divergiu por 1 commit (ed28bf3); o merge textual em dev é limpo e a árvore mesclada passa em compilação, testes e build."
+  },
+  "architecture_target": {
+    "config": "Config = dados materializados de configuração (ABC com to_dict)",
+    "global_config": "GlobalConfig = configuração de nível de usuário",
+    "project_local": "lido diretamente via Project.config_path; ProjectConfig não existe",
+    "config_service": "ConfigService = persistência e carregamento",
+    "config_resolver": "ConfigResolver = precedência pura, sem I/O",
+    "resolved_config": "ResolvedConfig = configuração efetiva",
+    "precedence": ["defaults", "global", "project_local", "cli_overrides"],
+    "precedence_changed": false
+  },
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "LOW",
+      "category": "functional/persistence",
+      "title": "Temp file leak on non-OSError write failure",
+      "file": "src/moka/infra/persistence/RegisteryService.py",
+      "location": "write(), except OSError (linhas 42-45)",
+      "problem": "A limpeza do arquivo temporário só captura OSError. Uma UnicodeEncodeError (ValueError), por exemplo com um surrogate isolado vindo de ensure_ascii=false, escapa da limpeza e deixa .name.XXXX.tmp no diretório.",
+      "impact": "Arquivos temporários órfãos após falha de save; possível conteúdo parcial de config no disco. O arquivo alvo existente permanece intacto.",
+      "proposed_correction": "Capturar BaseException durante a escrita (unlink do temporário e re-raise), ou usar try/finally com flag de replaced; opcionalmente avaliar ensure_ascii=true nos save_* para evitar surrogates.",
+      "evidence": "Empírico: leftovers after non-OSError: ['.c.json.04crrqcs.tmp']",
+      "status": "open"
+    },
+    {
+      "id": "F-2",
+      "severity": "LOW",
+      "category": "architecture/immutability",
+      "title": "Shallow immutability of config value objects",
+      "file": ["src/moka/config/models/GlobalConfig.py", "src/moka/config/models/ResolvedConfig.py"],
+      "location": "campo data em dataclass frozen",
+      "problem": "frozen=true impede reatribuição de campo, mas não mutação do dict aninhado (cfg.data['x']=1 funciona).",
+      "impact": "Imutabilidade apenas parcial; contratos que assumem imutabilidade não são totalmente garantidos.",
+      "proposed_correction": "Documentar que a imutabilidade é rasa ou envolver data em MappingProxyType/cópia defensiva. Não superengenheirar.",
+      "evidence": "Verificado em runtime.",
+      "status": "open/informational"
+    },
+    {
+      "id": "F-3",
+      "severity": "LOW",
+      "category": "persistence/portability",
+      "title": "CRLF and non-deterministic bytes on Windows",
+      "file": "src/moka/infra/persistence/RegisteryService.py",
+      "location": "write() — NamedTemporaryFile(mode='w', encoding='utf-8')",
+      "problem": "Modo texto traduz \\n para \\r\\n no Windows; os bytes do arquivo diferem entre plataformas.",
+      "impact": "Round-trip JSON correto, mas futuros hashes de conteúdo (content_hash SHA-256) divergiriam entre Windows e Linux para o mesmo conteúdo lógico.",
+      "proposed_correction": "Se determinismo de bytes for necessário, abrir com newline='\\n' ou escrever bytes; caso contrário, calcular hash sobre serialização canônica, não sobre bytes crus.",
+      "evidence": "Empírico: raw bytes contains CRLF: True",
+      "status": "open/informational"
+    },
+    {
+      "id": "F-4",
+      "severity": "LOW",
+      "category": "API consistency",
+      "title": "load_global() not injectable / asymmetric with save_global()",
+      "file": "src/moka/services/config/ConfigService.py",
+      "location": "load_global (linhas 21-25) vs save_global (linhas 42-47)",
+      "problem": "save_global respeita config.global_path, mas load_global sempre usa o caminho default; um config salvo em caminho custom não é recarregado pelo service.",
+      "impact": "Limitação de testabilidade/consistência; não afeta o fluxo default de produção.",
+      "proposed_correction": "Aceitar path: Path | None = None opcional em load_global. Não obrigatório.",
+      "evidence": "Leitura de código.",
+      "status": "open/informational"
+    },
+    {
+      "id": "F-5",
+      "severity": "LOW",
+      "category": "persistence",
+      "title": "Rename semantics do not preserve file permissions",
+      "file": "src/moka/infra/persistence/RegisteryService.py",
+      "location": "write() — os.replace(temp, target)",
+      "problem": "O modo do arquivo temporário passa a ser o modo do alvo; em POSIX o temporário nasce 0600, então um config 0644 vira 0600 após o replace.",
+      "impact": "Mudança de comportamento de permissão do alvo; geralmente aceitável (e mais seguro), mas não documentada.",
+      "proposed_correction": "Se preservação importar, os.chmod no temporário para o modo do alvo existente antes do replace. Opcional.",
+      "evidence": "Leitura de código/portabilidade.",
+      "status": "open/informational"
+    },
+    {
+      "id": "F-6",
+      "severity": "LOW",
+      "category": "documentation",
+      "title": "Architecture spec §6 stale; working tree dirty and contradictory",
+      "file": ".agents/specs/moka-architecture.md",
+      "location": "§4.3 (linha 183) e §6 (baseline)",
+      "problem": "A spec commitada §5.3/§3.5/§11 descreve o novo modelo, mas §6 (e §4.3) ainda listam ProjectConfig/ConfigScope e o resolver antigo. Havia uma edição não commitada que re-baselinava para f87ae6a (pré-refactor), contradizendo a branch.",
+      "impact": "Confusão para revisores e agentes; sem efeito em runtime.",
+      "proposed_correction": "Re-baselinar §6/§4.3 contra d5bc354 ou marcar como superseded com banner apontando para §5.3. Não commitar a edição stale da working tree como está.",
+      "evidence": "Grep na spec e git status.",
+      "status": "open/documentation"
+    },
+    {
+      "id": "F-7",
+      "severity": "LOW",
+      "category": "testing",
+      "title": "Coverage gaps in config persistence tests",
+      "file": ["tests/test_config.py", "tests/test_registry_service.py"],
+      "location": "suíte de config/registry",
+      "problem": "Não há round-trip real (não mockado) ConfigService.save_* -> load_*; não há teste de limpeza em falha; não há teste de não-mutação dos inputs do resolve; não há teste de path Linux/macOS; não há asserção de imutabilidade (mesmo rasa).",
+      "impact": "Regressões na fiação de persistência podem passar na suíte atual (testes de save mockam RegisteryService.write).",
+      "proposed_correction": "Adicionar teste de integração com tempfile.TemporaryDirectory salvando e recarregando via ConfigService, e teste de cleanup em falha.",
+      "evidence": "Leitura dos testes; comportamentos verificados manualmente.",
+      "status": "open"
+    },
+    {
+      "id": "F-8",
+      "severity": "NIT",
+      "category": "consistency",
+      "title": "Naming convention inconsistency (snake_case vs camelCase)",
+      "file": ["src/moka/config/models/GlobalConfig.py", "src/moka/services/config/ConfigService.py", "src/moka/runtime/MokaAplication.py"],
+      "location": "global_path/save_global vs getConfig/getProject/getInstance",
+      "problem": "Estilos misturados; Project já usava snake_case antes do PR.",
+      "impact": "Apenas cosmético.",
+      "proposed_correction": "Nenhuma agora; escolher um estilo quando o runtime for tocado novamente.",
+      "evidence": "Leitura de código.",
+      "status": "open/nit"
+    }
+  ],
+  "architectural_notes": [
+    { "id": "C-1", "topic": "Config como ABC", "assessment": "Adequado. Importa apenas abc/typing, sem acoplamento domínio-infra. Protocol não traria ganho concreto. to_dict() retornando cópia é o contrato mínimo suficiente e evita mutação via mapping retornado. Manter." },
+    { "id": "C-2", "topic": "ConfigService: load + resolve juntos", "assessment": "Aceitável. A lógica de precedência vive no ConfigResolver puro (sem I/O); ConfigService é a fronteira de aplicação. Não dividir sem razão concreta. Refinamento opcional: permitir project_data já carregado em resolve." },
+    { "id": "C-3", "topic": "Convenção de Service", "assessment": "Não existe Service anterior no repo (services/tasks, projects, search vazios). ConfigService é o primeiro; classe stateless com @staticmethod é uma convenção inicial razoável." },
+    { "id": "C-4", "topic": "Service -> infra concreta", "assessment": "ConfigService importa RegisteryService diretamente. Sob Clean Architecture estrita seria acoplamento, mas o brief exige delegação ao RegisteryService e não há camada de portas. Aceitável nesta fase; seam natural para uma porta de storage futura." },
+    { "id": "C-5", "topic": "MokaAplication tipado como GlobalConfig", "assessment": "Coerente: o runtime é o composition root e guarda a config global. Remoção de projectConfig é necessária. Sem refactor de Singleton além do campo/tipo exigido." },
+    { "id": "C-6", "topic": "ResolvedConfig e merge raso", "assessment": "ResolvedConfig frozen com to_dict cópia. Merge raso via dict(defaults)+update é suficiente: schema ainda indefinido (TASK-005 bloqueada) e valores atuais são planos. Não adicionar deep merge agora; decidir quando o schema aninhado for aprovado." },
+    { "id": "C-7", "topic": "Imutabilidade rasa", "assessment": "frozen bloqueia reatribuição, não mutação do dict aninhado. Comum em value objects de config; documentar." }
+  ],
+  "functional_notes": [
+    { "id": "D-1", "topic": "Loading preserva valores", "assessment": "Antes, load() parseava mas retornava defaults. Agora load_global constrói GlobalConfig(data=data, global_path=...) e load_project retorna o dict parseado. Verificado com round-trip real em filesystem." },
+    { "id": "D-2", "topic": "Arquivos ausentes", "assessment": "RegisteryService.read -> None; _read_object -> {}; load_global -> GlobalConfig vazio; load_project -> {}. Startup não falha; overrides ausentes." },
+    { "id": "D-3", "topic": "JSON inválido / não-objeto", "assessment": "JSONDecodeError -> ValueError com escopo e path. Top-level não-dict (array, string, número, null, true) -> ValueError. null verificado em leitura real; array/string/número cobertos por testes. Diretório -> NotAFileError explícito." },
+    { "id": "D-4", "topic": "Config local do projeto", "assessment": "Project não faz I/O; config_path retorna .moka/config.json. ProjectConfig removido (arquivo deletado, sem referências no código; só .pyc ignorado remanescente). Sem modelo substituto: dados do projeto são dict." },
+    { "id": "D-5", "topic": "Persistência grava valores reais", "assessment": "save_global/save_project serializam os valores recebidos com ensure_ascii=false e indent=2; save_global usa config.to_dict()." },
+    { "id": "D-6", "topic": "Precedência", "assessment": "dict(defaults) -> global.to_dict() -> project_data -> cli_overrides. Quatro camadas, ordem correta, sem I/O. Inputs não mutados (verificado)." },
+    { "id": "D-7", "topic": "Escrita atômica", "assessment": "Temp no mesmo diretório, UTF-8, flush+fsync, close (crítico no Windows antes do replace), os.replace. Cria diretórios, substitui alvo, sem leftover no sucesso, cleanup em OSError. Alinhado a TASK-018 (atomic replace, sem lockfile) e AC-04." },
+    { "id": "D-8", "topic": "Startup/composition", "assessment": "Main chama ConfigService.load_global e inicializa MokaAplication com a config global; sem projectConfig; sem imports stale; Singleton inalterado." },
+    { "id": "D-9", "topic": "Consistência do repositório", "assessment": "src/tests sem ProjectConfig/ConfigScope/projectConfig/GlobalConfig.load (exceto assert negativo intencional). Spec commitada §5.3 ok; §6 stale (F-6)." }
+  ],
+  "test_results": [
+    { "id": "E-1", "command": ".venv/Scripts/python.exe -m compileall -q src tests", "result": "exit 0" },
+    { "id": "E-2", "command": ".venv/Scripts/python.exe -m unittest discover -s tests -v", "result": "Ran 26 tests — OK, exit 0" },
+    { "id": "E-3", "command": ".venv/Scripts/python.exe -c 'import moka.Main; m.main()'", "result": "main-ok, exit 0" },
+    { "id": "E-4", "command": ".venv/Scripts/moka.exe", "result": "exit 0" },
+    { "id": "E-5", "command": "uv build --offline --out-dir <temp>", "result": "Success: moka-0.1.0.tar.gz e moka-0.1.0-py3-none-any.whl" },
+    { "id": "E-6", "command": "inspeção do wheel (zipfile)", "result": "Inclui ConfigResolver, GlobalConfig, ResolvedConfig, ConfigService, MokaAplication, Config; namespace subpackages empacotados corretamente" },
+    { "id": "E-7", "command": "script de round-trip real em temp dirs", "result": "save/load global e project OK; resolve {a:1,b:2,c:2,d:4,theme:light}; null -> ValueError; sem leftover no sucesso; leftover em UnicodeEncodeError" },
+    { "id": "E-8", "command": "probe de path/fallback/Linux/default_factory", "result": "Windows %APPDATA%/moka; fallback ~/AppData/Roaming/moka; Linux ~/.config/moka; data independente por instância" },
+    { "id": "E-9", "command": "probe de mutação de inputs", "result": "defaults/global/project/CLI inalterados por resolve" },
+    { "id": "E-10", "command": "ruff, ty, pyright, pytest", "result": "não disponíveis — não instalados e não configurados no pyproject; nenhum resultado de lint/type foi reivindicado" }
+  ],
+  "merge_execution": {
+    "target_branch": "dev",
+    "source_branch": "feat/config-service-contract",
+    "merge_base": "fc1de50",
+    "dev_only_commit": "ed28bf3",
+    "feature_commits": ["f87ae6a", "6ea20e3", "fa25ba6", "d5bc354"],
+    "conflict_check": "git merge-tree --write-tree origin/dev feat/config-service-contract retornou uma única tree, sem conflitos",
+    "merge_commit": "548bcb1",
+    "strategy": "ort, --no-ff",
+    "post_merge_validation": {
+      "compileall": "exit 0",
+      "unittest": "26/26 OK",
+      "uv_build_offline": "success"
+    },
+    "semantic_note": "EmbeddingService (dev) importa domain.interfaces.Config, que permanece; o stub usa config.model, que não faz parte do contrato Config, mas é código pré-existente da dev e não foi introduzido por este PR.",
+    "github_pr_note": "gh CLI não está instalado e não há GITHUB_TOKEN/GH_TOKEN. O PR #1 (feat->main) não foi retargetado via API. O merge em dev foi feito via git. Para retargetar o PR para dev, usar a UI do GitHub ou instalar/autenticar o gh."
+  },
+  "verified": [
+    "Identidade da branch, diff de 2 commits, relação limpa main..feat, arquivos/hunks exatos.",
+    "Conteúdo de Config, GlobalConfig, ResolvedConfig, ConfigResolver, ConfigService, RegisteryService, Project, MokaAplication, Main e dos três arquivos de teste.",
+    "Suíte (26/26), compileall, main(), moka.exe, uv build, conteúdo do wheel.",
+    "Round-trip real global/project, precedência, rejeição de JSON não-objeto, atomic replace, cleanup em OSError e leak em não-OSError.",
+    "Path/fallback Windows, lógica do branch Linux, independência de data, não-mutação do resolver.",
+    "Grep de referências stale em src/tests.",
+    "Merge-tree limpo dev x feat e validação pós-merge na árvore mesclada."
+  ],
+  "not_verified": [
+    "Execução real em Linux/macOS (apenas Windows); branch Linux verificada por probe lógico, não por run POSIX (permissões, os.replace cross-device, fsync de diretório).",
+    "Concorrência e durabilidade a crash; não há fsync de diretório, então durabilidade total do rename em POSIX não é garantida (visibilidade atômica é). Não exigido pelo AC-04 atual.",
+    "Type checking estático e lint (ty, pyright, ruff ausentes).",
+    "pytest (projeto usa unittest).",
+    "A intenção do DEV sobre a edição não commitada da spec; apenas sinalizada."
+  ]
+}

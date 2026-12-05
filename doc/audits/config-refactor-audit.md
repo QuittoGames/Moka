@@ -127,10 +127,12 @@ OK**, `uv build --offline` success.
 - `EmbeddingService` importa `domain.interfaces.Config`, que permanece; o stub
   usa `config.model`, que não faz parte do contrato `Config`, mas é código
   pré-existente da `dev` e não foi introduzido por este PR.
-- **`gh` não está instalado** e não há `GITHUB_TOKEN`/`GH_TOKEN`; o PR #1
-  (`feat→main`) **não foi retargetado via API**. O merge em `dev` foi feito via
-  git. Para retargetar o PR para `dev`, usar a UI do GitHub ou instalar/autenticar
-  o `gh`.
+- **`gh` não está no PATH do Windows**; existe na distro WSL `archlinux`
+  (v2.106.0), mas **sem autenticação** (`gh auth status` → not logged in) e sem
+  `GITHUB_TOKEN`/`GH_TOKEN`. O PR #1 (`feat→main`) **não foi retargetado via
+  API**. O merge em `dev` foi feito via git e publicado em `origin/dev`. Para
+  retargetar o PR: `wsl -d archlinux gh auth login` e depois
+  `wsl -d archlinux gh pr edit 1 -R QuittoGames/Moka --base dev`.
 
 ---
 

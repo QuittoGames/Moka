@@ -191,8 +191,12 @@
       "unittest": "26/26 OK",
       "uv_build_offline": "success"
     },
+    "remote_publication": {
+      "remote": "origin/dev",
+      "status": "updated via git push; verify current head with git ls-remote origin refs/heads/dev"
+    },
     "semantic_note": "EmbeddingService (dev) importa domain.interfaces.Config, que permanece; o stub usa config.model, que não faz parte do contrato Config, mas é código pré-existente da dev e não foi introduzido por este PR.",
-    "github_pr_note": "gh CLI não está instalado e não há GITHUB_TOKEN/GH_TOKEN. O PR #1 (feat->main) não foi retargetado via API. O merge em dev foi feito via git. Para retargetar o PR para dev, usar a UI do GitHub ou instalar/autenticar o gh."
+    "github_pr_note": "gh não está no PATH do Windows; existe na distro WSL archlinux (v2.106.0), porém sem autenticação (gh auth status: not logged in) e sem GITHUB_TOKEN/GH_TOKEN. O PR #1 (feat->main) não foi retargetado via API. O merge em dev foi feito via git e publicado em origin/dev. Para retargetar o PR para dev: 'wsl -d archlinux gh auth login' e depois 'wsl -d archlinux gh pr edit 1 -R QuittoGames/Moka --base dev'."
   },
   "verified": [
     "Identidade da branch, diff de 2 commits, relação limpa main..feat, arquivos/hunks exatos.",

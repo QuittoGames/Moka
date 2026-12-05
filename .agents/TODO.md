@@ -147,6 +147,37 @@
     com resultado comparável por estratégia (incl. RRF vs alternativas e
     cenários com campos ausentes) entregues ao DEV; método documentado.
 
+- [ ] [A][MEDIUM] (AGENT) TASK-050 — Embeddings: diagnosticar requisitos do
+  backend ONNX do sentence-transformers (research)
+  - Learning Value: LOW · Agent Suitability: PREFERRED (research)
+  - Contexto: `tests/TestEmblading.py` (untracked) falha porque
+    `backend="onnx"` + `provider="DmlExecutionProvider"` exige runtime ONNX
+    ausente — verificado: `onnxruntime`/`optimum` NÃO estão no `uv.lock`
+    nem no `.venv/Lib/site-packages`. NÃO alterar dependências aqui.
+    Verificar: pacote correto para DML (`onnxruntime` vs
+    `onnxruntime-directml`), se `optimum` é exigido pela
+    sentence-transformers 6.3.0, disponibilidade de wheel cp314-win, e a
+    alternativa torch (já instalada no `.venv`) que dispensa dependência
+    nova.
+  - Depends on: None (paralela a TASK-047)
+  - Done when: relatório com opções (adicionar dependência / trocar backend
+    para torch / manter como script manual) e trade-offs, com evidência
+    (docs oficiais/PyPI), entregue ao DEV; ZERO alterações em
+    `pyproject.toml`, `uv.lock` ou código.
+
+- [ ] [A][MEDIUM] (AGENT) TASK-052 — Embeddings: executar a decisão da
+  TASK-051 e validar o smoke test
+  - Learning Value: LOW · Agent Suitability: PREFERRED (dependency/test)
+  - Contexto: NÃO iniciar antes de TASK-051 registrada. Se adição de
+    dependência: usar uv (`uv add`/`uv sync`) mantendo `uv.lock` coerente;
+    se troca de backend: ajustar apenas `tests/TestEmblading.py`; se
+    manter script manual: apenas executar e registrar resultado.
+  - Depends on: TASK-051
+  - Done when: `uv run python tests/TestEmblading.py` (ou comando
+    equivalente decidido) executa sem erro de backend e imprime o embedding;
+    alterações limitadas ao escopo autorizado pela decisão; nada fora do
+    escopo decidido modificado.
+
 ---
 
 ## Shared
@@ -422,6 +453,27 @@
     índice); compatibilidade com OpenCode e Codex validada com evidência
     documentada; nenhuma regra §23 quebrada.
 
+- [ ] [S][MEDIUM] (SHARED) TASK-049 — Workspace: validação da experiência
+  Python no editor
+  - Split: AGENT prepara checklist de validação e executa verificações
+    automatizadas/CLI que não exigem GUI (JSON válido, caminhos existentes,
+    `uv run python -c "import sentence_transformers"` etc.); DEV abre o
+    VS Code e confirma: interpretador selecionado = `.venv`, terminal
+    ativado com uv, Pylance resolve `src`, Test Explorer descobre e roda
+    `tests/test_*.py`.
+  - Contexto: `python.defaultInterpreterPath` só vale na primeira seleção —
+    se o workspace já guardou outra escolha, o DEV precisa reselecionar
+    via "Python: Select Interpreter".
+  - **Status da parte AGENT (2026-12-05): VERIFICADA** — JSON válido;
+    `uv run --no-sync` usa `D:\Projects\Python\Moka\.venv\Scripts\python.exe`;
+    `python -m unittest discover -s tests -p 'test_*.py' -v` passou nos 26
+    testes. **Resta somente o checklist GUI do DEV:** interpretador
+    selecionado no editor, ativação do terminal, Pylance e Test Explorer.
+  - Depends on: TASK-048
+  - Done when: checklist executado com resultado por item registrado
+    (passou/falhou + evidência); qualquer falha vira nova task ou
+    OUT-OF-SCOPE FINDING, nunca correção silenciosa fora de `.vscode`.
+
 ---
 
 ## Blocked
@@ -478,6 +530,19 @@
   - Depends on: None (paralela)
   - Done when: contratos aprovados pelo DEV; desbloqueia TASK-045.
 
+- [ ] [H][BLOCKED] (DEV) TASK-051 — Embeddings: decidir correção do erro de
+  backend ONNX em TestEmblading.py (decisão de dependência de runtime)
+  - Priority: MEDIUM
+  - Contexto: falha NÃO é de configuração do editor — é dependência de
+    runtime ausente (`onnxruntime` fora do lock/venv). O DEV autorizou
+    somente `.vscode`; alterar `pyproject.toml`/`uv.lock`/código exige
+    autorização explícita. Opções vindas do relatório da TASK-050 (ex.:
+    adicionar runtime ONNX via uv, trocar `backend` para torch, ou manter
+    como script manual fora do discovery).
+  - Depends on: TASK-050
+  - Done when: opção escolhida registrada pelo DEV com justificativa;
+    desbloqueia TASK-052.
+
 ---
 
 ## Completed
@@ -523,6 +588,23 @@
   - Desbloqueia: TASK-037; TASK-039 ainda aguarda aprovação da implementação
     após o estudo.
 
+- [x] [A] (AGENT) TASK-047 — Workspace: diagnosticar configuração
+  VS Code × uv (read-only)
+  - Concluída 2026-12-05: relatório FACT/INFERENCE/UNKNOWN entregue ao DEV
+    (semântica de `python.defaultInterpreterPath` = só na 1ª seleção;
+    chaves `python-envs.*` válidas na extensão instalada 1.46.0; unknowns
+    de seleção de interpretador e discovery). Nenhum arquivo alterado.
+  - Desbloqueia: TASK-048.
+
+- [x] [A] (AGENT) TASK-048 — Workspace: ajustar `.vscode/settings.json`
+  para uv + `.venv` como interpretador padrão
+  - Concluída 2026-12-05: `python.defaultInterpreterPath` =
+    `${workspaceFolder}/.venv`, `python-envs.alwaysUseUv` habilitado,
+    `python-envs.workspaceSearchPaths` restrito a `./.venv`; ativação de
+    terminal, `python.analysis.extraPaths` (`src`) e discovery de testes
+    preservados. Validação: JSON válido; alteração APENAS em `.vscode/`.
+  - Desbloqueia: TASK-049 (parte AGENT já verificada — ver status na task).
+
 ---
 
 ## Notas de contexto
@@ -535,5 +617,15 @@
 - **Paralelismo inicial seguro:** TASK-001, TASK-002, TASK-003, TASK-004,
   TASK-005, TASK-006, TASK-018, TASK-025, TASK-027, TASK-037 e TASK-043
   não têm dependências e podem iniciar em paralelo (escopos distintos).
+- **Bloco workspace/uv (2026-12-05):** TASK-047 → TASK-048 concluídas
+  (config do editor implementada e validada, escopo: só `.vscode/`);
+  TASK-049 aberta — parte AGENT verificada, resta checklist GUI do DEV;
+  TASK-050 → TASK-051 (bloqueada) → TASK-052 inalteradas: cadeia do erro
+  ONNX (dependência de runtime, exige decisão do DEV).
+- **OUT-OF-SCOPE FINDING (registrado, não corrigido):** nome
+  `tests/TestEmblading.py` não segue o padrão `test_*.py` do discovery
+  configurado no `.vscode/settings.json` (e contém código de módulo
+  executável); renomear/reestruturar excede o escopo autorizado — vira
+  decisão do DEV se quiser cobri-lo pelo Test Explorer.
 - **Idempotência:** ao reexecutar o scheduler, atualizar esta task list
   existente — nunca duplicar IDs.

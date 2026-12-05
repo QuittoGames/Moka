@@ -6,7 +6,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from moka.config.models.GlobalConfig import GlobalConfig
-from moka.runtime.MokaAplication import MokaAplication
+from moka.core.runtime.MokaAplication import MokaAplication
 from moka.services.config.ConfigService import ConfigService
 
 

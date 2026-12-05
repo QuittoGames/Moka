@@ -4,10 +4,12 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "QuittoGames", email = "brunamoreiraquitto@gmail.com" }
+    { name = "QuittoGames", email = "gustavomoreiraquitto@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "sentence-transformers>=6.3.0",
+]
 
 [project.scripts]
 moka = "moka.Main:main"

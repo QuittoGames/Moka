@@ -5,12 +5,12 @@
 | **Document type** | Implementation-contract specification (architecture) |
 | **Project** | Moka |
 | **Status** | **Draft for DEV review** |
-| **Date** | 2026-12-03 |
-| **Revision** | rev. 2 — §6 refreshed against the working-tree snapshot of 2026-12-03T21:50-03:00, with §4.6/§4.8/§4.10 and §10.1 re-aligned; no C1–C11 decision, gap classification or open question changed |
-| **Repository revision at authoring** | branch `main`, HEAD `eee080f` ("Fix Struture of project"), upstream `origin/main` in sync; the **committed** state is HEAD, and the working tree is an uncommitted in-progress snapshot recorded separately in §6.7. **Superseded:** HEAD advanced to `fc1de50` after this revision (§6) |
+| **Date** | 2026-12-05 |
+| **Revision** | rev. 3 — §13 re-baselines repository facts and replaces stale §6/§7 assessments; records the DEV-accepted Core/Operation/Action/Runtime/Scheduler direction and additional unresolved questions. C1–C11 and Q1–Q10 are preserved. |
+| **Repository revision at authoring** | branch `dev`, HEAD `8c144e6`; local `dev` is in sync with `origin/dev` at `8c144e612dd6ec7d6c37ed5d34250afc88e3c3dd63874f02e62b1d1afc4074b1`. This supersedes the `main` / `eee080f` / `fc1de50` baseline in rev. 2. |
 | **Toolchain at authoring** | Python 3.14.7, uv 0.12.8 |
 | **Complements** | `doc/GENERAL_SPECIFICATION.md` (product specification, v1.0 draft) |
-| **Supersedes** | Only the specific points enumerated in §8 of this document |
+| **Supersedes** | Specific points enumerated in §8; §13 supersedes the stale repository facts and compliance assessment in §6/§7 |
 | **Document location rationale** | Agent-facing specification artifact, therefore `.agents/specs/` (AGENTS.md → `.agents/specs/`); human-facing product documentation remains in `doc/` |
 
 ---
@@ -738,4 +738,187 @@ Each criterion is written at the level the corresponding decision fixes, and del
 
 ---
 
-**End of document.** This specification is a draft for DEV review. It records approved decisions; it approves nothing itself.
+## 13. Revision 3 — repository re-baseline and architecture direction (2026-12-05)
+
+> **Authority.** This section supplements the original contract and is authoritative where it corrects stale repository observations in §6/§7. It does not approve an implementation plan. C1–C11 and existing Q1–Q10 remain unchanged. The detailed folder map and internal contracts below remain subject to DEV review.
+
+### 13.1 Repository baseline (FACT)
+
+**[FACT]** Repository root is `D:\Projects\Python\Moka`; branch `dev`, HEAD `8c144e6`; `origin/dev` resolves to `8c144e612dd6ec7d6c37ed5d34250afc88e3c3dd63874f02e62b1d1afc4074b1`, matching local HEAD. This replaces rev. 2's stale `main` baseline.
+
+**[FACT]** At the start of this task, the working tree contained DEV-owned, uncommitted changes: `.agents/TODO.md`, `.vscode/settings.json`, `pyproject.toml`, `uv.lock`; `tests/TestEmblading.py` was untracked. They were inspected and left unchanged. In particular, working-tree `pyproject.toml` adds `sentence-transformers>=6.3.0`; `uv.lock` reflects that dependency. During this task, this specification was updated and the Explorer produced `.agents/protocol/docs/codebase-explorer.json` plus `.agents/protocol/tasks/temp/moka-arch-reorg.json`; those two artifacts are currently untracked. Do not overwrite or discard the DEV's pre-existing work.
+
+**[FACT]** `.agents/` is tracked and contains `TODO.md`, `state.json`, `specs/moka-architecture.md`, and `reviews/config-refactor-audit.json`. `.specify/` is absent; Spec Kit is not initialized. No Spec Kit command was run.
+
+**[FACT]** Toolchain: `.venv` Python 3.14.3; PATH `python` is Python 3.14.7 from msys64; uv 0.12.8. `pyproject.toml` declares Python `>=3.14`, uv_build, and the console script `moka = "moka.Main:main"`.
+
+### 13.2 Current source state (FACT; replaces stale §6/§7 observations)
+
+Current package tree under `src/moka/`:
+
+```text
+Main.py
+config/ConfigResolver.py
+config/models/{GlobalConfig,ResolvedConfig}.py
+domain/enums/{Categories,Priority,State}.py
+domain/exceptions/{FileAlreadyExistsError,InvalidPathError,NotAFileError}.py
+domain/interfaces/Config.py
+domain/models/{Project,Task}.py
+infra/embeddings/EmbeddingService.py
+infra/persistence/RegisteryService.py
+runtime/MokaAplication.py
+services/config/ConfigService.py
+services/search/SearchEgine.py        # empty
+services/tasks/TasksService.py        # empty
+```
+
+**[FACT]** No `core/` or `Bootstrap.py`, and no concrete Qdrant/vector/index implementation, exists. The directories `adapters/cli/`, `adapters/mcp/`, `services/projects/`, and `infra/indexes/` exist but are empty. `__pycache__/` directories are runtime artifacts, not source modules.
+
+| Module | Verified responsibility/state |
+|---|---|
+| `Main.py` | Calls `ConfigService.load_global()` then `MokaAplication.initialize(config=...)`; no CLI argument dispatch. |
+| `runtime/MokaAplication.py` | Dataclass singleton containing `GlobalConfig` and `Project | None`; `initialize/getInstance/getConfig/getProject`; no import-time config I/O. Its optional singleton project is incompatible with C3's explicit per-operation target. |
+| `services/config/ConfigService.py` | Static global/project load, resolution and save; uses `RegisteryService`; rejects non-object JSON. |
+| `config/ConfigResolver.py` | Pure precedence composition `defaults < global < project < CLI` into `ResolvedConfig`. |
+| `GlobalConfig.py`, `ResolvedConfig.py` | Frozen dataclasses with data and `to_dict`; GlobalConfig has global/settings paths and performs no I/O itself. |
+| `domain/interfaces/Config.py` | Abstract `Config.to_dict()` contract; its location remains Q4. |
+| `Project.py` | Frozen identity (`name`, `path`) and `.moka` path properties. `tasks_path` points to aggregate `.moka/tasks.json`, conflicting with per-task JSON. |
+| `Task.py` | Dataclass with task fields/properties; no serialization, revision, indexing metadata, claim identity or `content_hash`. Unused imports include `ast.Not`, `curses.noecho`, `pickle.NONE`, and `importlib.resources.read_text`. |
+| `Categories.py`, `Priority.py`, `State.py` | Fixed enums: categories `BUG/FEATURE/FOR_DEV/FOR_AGENT`; priority only `NORMAL`; eight states including `COMPLETE` (not `DONE`). Categories conflict with C6's project-configurable requirement. |
+| `RegisteryService.py` | Low-level file read/write; write uses same-directory temporary file, flush/fsync and `os.replace`. Cleanup catches only `OSError` (audit finding F-1). It is not a logical write coordinator. |
+| `EmbeddingService.py` | Incomplete direct Sentence Transformers prototype: `encode(config)` lacks `self` and uses `config.model`; provider/service ownership is unresolved. |
+| `SearchEgine.py`, `TasksService.py` | Empty files (0 bytes); do not populate merely to match a tree. |
+
+**[FACT]** The project audit artifacts are `doc/audits/config-refactor-audit.md` and `.agents/reviews/config-refactor-audit.json`; their recorded result is APPROVED WITH MINOR ISSUES, findings F-1–F-8.
+
+### 13.3 Verification evidence (FACT)
+
+| Check | Result |
+|---|---|
+| `python -m compileall -q src tests` | **passed**, exit 0. |
+| `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"` | **passed**, 26/26 tests. |
+| Default `python -m unittest discover -s tests` | **failed**, one import error: untracked `tests/TestEmblading.py` requires missing `numpy` under the PATH interpreter. Explorer also recorded that default discovery with `.venv` advances past NumPy but fails on missing `onnxruntime`. This is a DEV working-tree script, not evidence of a product test failure. |
+| `uv build --offline` | **passed**, source distribution and wheel built. |
+| Imports of source modules | **failed for `moka.domain.models.Task` on Windows** with `ModuleNotFoundError: _curses` due to `from curses import noecho`; other checked imports succeeded. |
+| Runtime import-time configuration I/O | **passed**: importing `moka.runtime.MokaAplication` succeeds without loading configuration. The old rev. 2 D-01 import-time I/O observation is resolved. |
+
+**[FACT]** `compileall` does not execute imports and therefore does not detect the `Task.py` `_curses` failure. `Task.py` is DEV-owned learning-critical work (TASK-014 [H]); this architecture update does not alter it.
+
+### 13.4 Re-evaluated C1–C11 compliance (FACT/INFERENCE)
+
+| Decision | Current status | Assessment |
+|---|---|---|
+| C1 — Runtime coordinates complete operations | `Parcialmente compatível` | Runtime-like holder exists, but no operation coordination. |
+| C2 — Runtime initializes before project discovery; no import-time config I/O | `Parcialmente compatível` | Import-time I/O is fixed; project discovery/operational context are absent. |
+| C3 — Multi-project MCP; each operation explicitly targets a project | `Conflitante` | `MokaAplication` retains one optional singleton project; no operation surface or MCP exists. |
+| C4 — Qdrant mode decided after prototype | `Estruturalmente compatível` | No Qdrant implementation commits to a mode; TODO TASK-032 says local server and conflicts at plan level. |
+| C5 — One identifiable logical write coordinator per project | `Ausente` | No task persistence path/coordinator; `RegisteryService` is only file I/O. TASK-018 is a file-level concurrency policy, not this boundary. |
+| C6 — Fixed states; project-configurable categories/tags | `Conflitante` | `State` is fixed as intended, but categories are hardcoded; state terminal label differs (`COMPLETE` vs product spec `DONE`). |
+| C7 — Persist first, index immediately, manual recovery only | `Ausente` | No task persistence/indexing flow. |
+| C8 — Index metadata in each task JSON | `Ausente` | No task JSON metadata; TASK-027 proposes aggregate metadata and conflicts with C8. |
+| C9 — Single public search entry point | `Ausente` | `SearchEgine.py` is empty. |
+| C10 — Preserve MCP-client executor identity | `Ausente` | No claim or MCP identity handling. |
+| C11 — Command/argument CLI, not interactive menu | `Ausente` | `Main` is only a composition stub; no CLI adapter/commands. |
+
+These statuses do not authorize implementation. In particular, C5/C7/C8 remain absent by design scope, not because atomic replacement provides those guarantees.
+
+### 13.5 DEV-accepted architectural direction; detailed design remains open
+
+**[DECISION — architectural direction accepted by DEV, 2026-12-05]**
+
+- Moka is a **Modular Monolith + Layered Architecture**; no microservices and no full Microkernel adoption.
+- Core is the execution-mechanism boundary. **Operation** is high-level intent; **Action** is bounded lower-level work. Runtime coordinates the complete operation; **OperationScheduler** controls execution/admission/concurrency. These are separate responsibilities.
+- Services are Moka functional capabilities; Infrastructure supplies concrete technical implementations; Adapters translate CLI/MCP transport.
+- Use `typing.Protocol` only across meaningful boundaries and place contracts near consumers (except Core execution contracts). No universal interface layer, root `ports/`, empty symmetry packages, or artificial inheritance.
+- The detailed tree, signatures, internal contracts and exact class set remain subject to DEV review. This architectural direction is not implementation authorization.
+
+**[PROPOSAL — folder map for DEV review, not settled]**
+
+```text
+moka/
+├── adapters/{cli,mcp}/
+├── core/{operations,actions,runtime}/
+├── domain/{models,enums,exceptions}/
+├── services/{config,projects,tasks,search,indexing,embeddings}/
+├── infra/{persistence,embeddings,indexes}/
+├── config/{models,ConfigResolver.py}
+├── Bootstrap.py       # only if explicit composition justifies it
+└── Main.py
+```
+
+Do not create every listed package now. This candidate omits current `domain/interfaces/` and leaves `ProjectContext` placement unresolved; it does not authorize moving `Config` (Q4).
+
+**Operation / Action:** Operation carries high-level request intent; it must not absorb all rules, persistence and indexing. Action represents one bounded part of execution; an Operation may need several. **Q11 remains open:** declarative Action (description + resource/effect, executed by handler) vs executable Action (execution contract). Compare scheduler resource-conflict visibility, testability, dependency direction, infrastructure coupling, dependency representation, execution complexity and async compatibility. Immutable dataclass / structural Protocol shape is also undecided.
+
+**Runtime / OperationScheduler:** Runtime owns sequence, project target/context, service composition and result/failure reporting. Scheduler admits operations, coordinates bounded concurrency/dependencies and per-project mutation serialization/backpressure; it must not implement business rules, read/write task JSON, rank search results, become a second Runtime, distributed workflow engine or daemon. Every operation explicitly identifies its project; no global active-project model.
+
+**[UNKNOWN — Q12]** Whether OperationScheduler itself can provide C5's identifiable logical write-coordination boundary, or an additional boundary is required. Do not create a second `WriteCoordinator` automatically.
+
+**[DECISION — configuration semantics reaffirmed by DEV, 2026-12-05]** Keep typed `GlobalConfig`; `ConfigService` loads project-local overrides from `Project.config_path` as plain data; do not create `ProjectConfig`; preserve `Defaults → GlobalConfig → Project-local data → CLI Overrides → ResolvedConfig`. Q4 continues to block relocating `Config`.
+
+**Embeddings — PROPOSAL / Q16:** split `EmbeddingService` (only if it has meaningful application orchestration) → `EmbeddingProvider` contract → concrete Sentence Transformers provider in Infrastructure. If the current behavior is just a vendor wrapper, it may be an infrastructure provider without a Service wrapper.
+
+**Search — DECISION C9:** `SearchService` remains the single public search entry point; lexical/vector retrieval may be internal. Ranking, score normalization and fusion stay open under Q2.
+
+**Lifecycle/cache — DECISION direction:** no required daemon; CLI is short-lived, MCP is long-lived under its client; same conceptual Runtime. Load project config/resources lazily; process-local cache is disposable, not source of truth; no persistent JSON cache by default; no eager loading of all tasks or import-time config I/O.
+
+**Persistence/concurrency — preserve C5/C7/C8:** JSON remains authoritative, one document per task at `.moka/tasks/<task-uuid>.json`; persist JSON first, attempt indexing immediately, record result in task metadata, no background worker/automatic retry; manual recovery. No new lock/IPC in this stage; `os.replace` is atomic replacement, not a transaction or lost-update guarantee. Do not add `lock: bool` to Task.
+
+**[UNKNOWN]** Q13 idempotency-record storage/lifetime; Q14 revision/`expected_revision` protocol; Q15 concurrent CLI/MCP process coordination. Adapter-supplied idempotency keys should remain in the operation envelope, not Task absent a domain reason. Idempotency does not replace optimistic concurrency; a separate read and `os.replace` is not multiprocess compare-and-swap. An in-process lock does not coordinate processes.
+
+### 13.6 Migration map (PROPOSAL; DEV approval required before source edits)
+
+| Existing file | Candidate destination | Reason / dependencies | Behavior & compatibility | Tests / gate |
+|---|---|---|---|---|
+| `Main.py` | Keep `Main.py`, minimal entry point | Entry/composition; possibly delegates to Bootstrap | Keep `moka.Main:main` | `test_runtime.py`; no behavior change if only composition extraction |
+| `runtime/MokaAplication.py` | Candidate `core/runtime/Runtime.py` | Runtime coordination; remove singleton active-project model for C3 | API behavior changes if singleton/getters removed; requires DEV approval | `test_runtime.py`; public/internal compatibility decision |
+| `services/config/ConfigService.py` | Keep `services/config/` | Functional configuration capability | Preserve current load/resolve/save semantics | `test_config.py` |
+| `config/ConfigResolver.py` | Keep `config/` | Pure precedence resolver | None; preserve precedence | `test_config.py` |
+| `config/models/GlobalConfig.py` | Keep `config/models/` | Typed global model (approved) | None | `test_config.py` |
+| `config/models/ResolvedConfig.py` | Keep `config/models/` | Effective config result | None | `test_config.py` |
+| `domain/interfaces/Config.py` | Keep until Q4; no move approved | Current contract; moving may invert dependencies | None if kept; otherwise import/API impact | Config tests; Q4 gate |
+| `domain/models/Project.py` | Keep `domain/models/` | Domain project identity; `.tasks/tasks.json` mismatch recorded, not migrated here | Do not change persistence paths/schema silently | Tests/import callers; C3/C5 and format gates |
+| `domain/models/Task.py` | Keep `domain/models/` | Domain entity; human-owned TASK-014 | No schema/serialization change; do not clean imports in this refactor | Windows import currently fails; DEV-owned |
+| `domain/enums/Categories.py` | Keep domain location pending config design | C6 requires project-configurable categories | Changing enum/API is behavior change; Q5/TASK-021 gate | Tests/callers must be inspected |
+| `domain/enums/State.py` | Keep domain location | Fixed vocabulary C6 | `COMPLETE` vs `DONE` unresolved; no rename | Q5 gate |
+| `domain/enums/Priority.py` | Keep pending decision | Current fixed `NORMAL`; configurability unknown | None absent explicit decision | No priority decision in C1–C11 |
+| `infra/persistence/RegisteryService.py` | Keep `infra/persistence/` | Low-level I/O, not logical coordinator | Preserve atomic write behavior; no concurrency claim | `test_registry_service.py` |
+| `infra/embeddings/EmbeddingService.py` | Keep until Q16; possible provider split | Vendor integration vs functional capability | Prototype repair is new behavior, not a move-only refactor | No current embedding unit tests |
+| `services/search/SearchEgine.py` | Possible removal/replacement with `SearchService` later | Empty, no consumers; C9 public port not implemented | Deleting empty module can break external imports; confirm API consumers first | Search tests absent; DEV approval |
+| `services/tasks/TasksService.py` | Possible removal/replacement later | Empty, no consumers | Deleting empty module can break external imports; confirm first | Task service tests absent; DEV approval |
+
+No source file is moved, renamed, deleted or created by this specification. `documentation/codebase-explorer` produced a global report and task-context artifact before its session ended with a usage-limit error; both pass the local schema/freshness inspection. The report confirms no local consumers for `Task`, `EmbeddingService`, `SearchEgine` or `TasksService`. Its code/import findings remain useful because source files were not changed; its documentation/spec and worktree snapshot predates this revision and must not be reused for those fields without revalidation. External consumer completeness remains unknown.
+
+### 13.7 Product-documentation reconciliation and planning conflicts
+
+**[FACT]** `doc/GENERAL_SPECIFICATION.md` is the human-facing product specification and was not modified. The documentation writer is not permitted to write `doc/`; updating it requires the DEV to adjust permissions or edit it. Required reconciliation:
+
+- §1.3 / §23: old repository layout/state; current source tree is lowercase; `tests/`, tracked `.agents/`, and `uv.lock` exist.
+- §9.2: historical PascalCase layout; superseded by lowercase direction.
+- §5.2: old `Project.categorys` description; current `Project` has `name` and `path` plus path properties.
+- §19.3: “no tests/”; unittest tests exist (26 `test_*.py` cases pass in `.venv`).
+- Status naming: product spec says `DONE`, code enum says `COMPLETE`; preserve as an unresolved divergence (Q5), do not silently choose.
+
+**[FACT]** `.agents/TODO.md` conflicts requiring DEV resolution; neither this revision nor the agent edits the TODO:
+
+- TASK-018: atomic-replace/no-lockfile does not itself establish C5 logical write coordination.
+- TASK-027: aggregate `index/metadata.json` conflicts with C8 metadata in each task JSON.
+- TASK-032: local Qdrant server conflicts with C4's undecided execution mode.
+
+### 13.8 New open questions (Q1–Q10 preserved)
+
+| ID | Question | Blocks |
+|---|---|---|
+| Q11 | Declarative vs executable Action; Operation immutability/Protocol shape | Core execution contract |
+| Q12 | Can Scheduler be C5's per-project logical write boundary? | Scheduler/write coordination |
+| Q13 | Idempotency record storage and lifetime | Duplicate side-effect semantics |
+| Q14 | Task revision and `expected_revision` protocol | Optimistic concurrency |
+| Q15 | Cross-process coordination for simultaneous CLI and MCP | Concurrency guarantees |
+| Q16 | Whether embeddings warrant an application Service or only an infrastructure provider | Embedding boundary |
+| Q17 | Final placement of Runtime/ProjectContext/Config contract; reconcile candidate tree with Q4 | Folder map and dependency direction |
+
+### 13.9 Implementation gate
+
+**[DECISION]** This document is not approval to modify production source. Before structural implementation, the DEV must approve the detailed folder map and migration table, and resolve any public contract, persistence format, concurrency guarantee or structural decision that the proposed moves require. Do not implement Scheduler internals, Action semantics, multiprocess locks/IPC, idempotency storage, task schema/revision, or search ranking without separate explicit approval.
+
+**End of document.** Draft for DEV review. It records approved decisions and architectural direction; it approves nothing itself and authorizes no code change.

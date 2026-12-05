@@ -1,4 +1,4 @@
-from moka.runtime.MokaAplication import MokaAplication
+from moka.core.runtime.MokaAplication import MokaAplication
 from moka.services.config.ConfigService import ConfigService
 
 

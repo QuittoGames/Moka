@@ -10,4 +10,4 @@ class Project:
     name:str
     path: Path
 
-    tasksPath:Path = ".moka/tasks.json"
+    tasksPath:Path = Path(".moka/tasks.json")

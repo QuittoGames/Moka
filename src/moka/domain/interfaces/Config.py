@@ -1,12 +1,13 @@
 from abc import ABC, abstractmethod
+from typing import Any, Self
 
 from moka.domain.enums.ConfigScope import ConfigScope
 
 
 class Config(ABC):
-    @staticmethod
+    @classmethod
     @abstractmethod
-    def load() -> "Config": ...
+    def load(cls, *args: Any, **kwargs: Any) -> Self | None: ...
 
     @abstractmethod
     def write(self) -> None: ...

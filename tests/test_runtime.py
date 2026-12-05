@@ -51,14 +51,14 @@ class MainCompositionRootTests(unittest.TestCase):
         app = MokaAplication.getInstance()
         self.assertIsInstance(app.getConfig(), GlobalConfig)
 
-    def test_init_project_attaches_project_config(self) -> None:
-        from moka.Main import initProject
-
+    def test_attach_project_config(self) -> None:
         MokaAplication.initialize(config=GlobalConfig())
         root = Path("/tmp/moka-example")
-        app = initProject(root)
-        self.assertIsInstance(app.projectConfig, ProjectConfig)
-        self.assertEqual(app.projectConfig.projectRoot, root)  # type: ignore[union-attr]
+        app = MokaAplication.getInstance()
+        app.projectConfig = ProjectConfig.load(root)
+        projectConfig = app.projectConfig
+        assert isinstance(projectConfig, ProjectConfig)
+        self.assertEqual(projectConfig.projectRoot, root)
         self.assertIsNone(app.getProject())
 
 

@@ -22,7 +22,7 @@ class ConfigScopeTests(unittest.TestCase):
 class ConfigInterfaceTests(unittest.TestCase):
     def test_config_is_abstract(self) -> None:
         with self.assertRaises(TypeError):
-            Config()  # type: ignore[abstract]
+            Config()  # ty: ignore[abstract-class-instantiation]
 
     def test_implementations_expose_scope(self) -> None:
         globalConfig = GlobalConfig()

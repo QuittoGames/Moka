@@ -137,7 +137,7 @@ Every non-trivial statement in this document carries exactly one label:
 
 ### 3.5 What this model does not authorize
 
-**[DECISION]** The model does **not** authorize creating `ProjectContext`, `Runtime`, `GlobalConfig`, `ProjectConfig`, `ResolvedConfig` or any other named concept as a class. It is guidance for how responsibilities should be organized *if and when* they are implemented. §5.4 and §11 restate this as a hard rule.
+**[DECISION]** The model does **not** authorize creating `ProjectContext`, `Runtime`, `GlobalConfig`, `ResolvedConfig` or any other named concept as a class. It is guidance for how responsibilities should be organized *if and when* they are implemented. §5.4 and §11 restate this as a hard rule.
 
 ---
 ## 4. Approved architectural decisions (C1–C11)
@@ -332,9 +332,9 @@ moka/
 
 **[INFERENCE]** The reference structure contains a `config/ConfigResolver.py` and a `runtime/ProjectContext.py` that are named after concepts discussed in the conceptual framing (§B). Their presence in the reference does not authorize their creation; §3.5 and §5.4 apply.
 
-**[DECISION]** Configuration scopes are `GlobalConfig` (user) and `ProjectConfig` (project), with the previously discussed precedence `Defaults → GlobalConfig → ProjectConfig → CLI Overrides → ResolvedConfig`. Do not reimplement configuration or change its semantics.
+**[DECISION — DEV update, 2026-12-05]** Keep `GlobalConfig` as the typed user-level configuration model. Project-local overrides are read by `ConfigService` from the path exposed by `Project.config_path` and remain plain configuration data; do not create a separate `ProjectConfig` model. Preserve precedence `Defaults → GlobalConfig → Project-local data → CLI Overrides → ResolvedConfig`.
 
-**[INFERENCE]** That precedence is a recorded prior discussion, not a requirement implemented anywhere in the code today; no `ProjectConfig`, no `ConfigResolver` and no override chain exists (§6).
+**[INFERENCE — baseline superseded]** The implementation now has a `ConfigService` boundary for global and project-local file access and a `ConfigResolver` for precedence composition. The repository baseline in §6 predates these changes and must not be used to describe the current code.
 
 ### 5.4 Status of the structure
 
@@ -691,9 +691,9 @@ Each criterion is written at the level the corresponding decision fixes, and del
 **[DECISION]** This specification does not, and must not be used to:
 
 1. **Implement code.** No source file, test, `pyproject.toml`, `README.md`, `doc/` file, `.agents/TODO.md` or `.agents/state.json` is modified by it. The only artifact it creates is this file.
-2. **Create the classes it names.** `Runtime`, `ProjectContext`, `GlobalConfig`, `ProjectConfig`, `ResolvedConfig`, `ConfigResolver`, `Bootstrap` and `SearchServices` appear here as concepts and reference locations, not as an instruction to create them (§3.5, §5.4).
+2. **Create the classes it names.** `Runtime`, `ProjectContext`, `GlobalConfig`, `ResolvedConfig`, `ConfigResolver`, `Bootstrap` and `SearchServices` appear here as concepts and reference locations, not as an instruction to create them (§3.5, §5.4).
 3. **Change document formats.** C8 forbids it in this stage; no field, filename or schema is introduced here.
-4. **Change configuration semantics.** The `Defaults → GlobalConfig → ProjectConfig → CLI Overrides → ResolvedConfig` precedence is recorded as a prior discussion, not reimplemented or reinterpreted.
+4. **Change configuration semantics.** The `Defaults → GlobalConfig → Project-local data → CLI Overrides → ResolvedConfig` precedence is established and must remain unchanged.
 5. **Resolve open decisions.** §9 is preserved, not answered.
 6. **Approve anything.** See §1.1.
 7. **Replace `doc/GENERAL_SPECIFICATION.md`.** Product requirements, domain schema, lifecycle, search behavior, failure handling, data integrity and testing strategy remain there.

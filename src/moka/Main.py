@@ -1,10 +1,10 @@
-from moka.config.models.GlobalConfig import GlobalConfig
 from moka.runtime.MokaAplication import MokaAplication
+from moka.services.config.ConfigService import ConfigService
 
 
 def main() -> None:
-    globalConfig = GlobalConfig.load()
-    MokaAplication.initialize(config=globalConfig)
+    global_config = ConfigService.load_global()
+    MokaAplication.initialize(config=global_config)
 
 
 if __name__ == "__main__":

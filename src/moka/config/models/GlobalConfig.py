@@ -1,45 +1,32 @@
-import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import os
 from pathlib import Path
-from platform import platform
+from platform import system
+from typing import Any
 
-from moka.domain.enums.ConfigScope import ConfigScope
 from moka.domain.interfaces.Config import Config
-from moka.infra.persistence.RegisteryService import RegisteryService
 
 
-@dataclass
+def _default_global_path() -> Path:
+    """Resolve the user-level Moka configuration directory."""
+    if system() == "Windows":
+        app_data = os.environ.get("APPDATA")
+        base_path = Path(app_data) if app_data else Path.home() / "AppData" / "Roaming"
+        return base_path / "moka"
+
+    return Path.home() / ".config" / "moka"
+
+
+@dataclass(frozen=True)
 class GlobalConfig(Config):
-    clientPlatform: str = platform()
-    globalPath: Path = (
-        Path.home() / "AppData" / "Roaming" / "moka"
-        if clientPlatform == "Windows"
-        else Path.home() / ".config" / "moka"
-    )
+    """Materialized user-level configuration; it performs no file I/O."""
 
-    @staticmethod
-    def load() -> "GlobalConfig":
-        file = GlobalConfig.globalPath / "settings.json"
-        content = RegisteryService.read(file)
-        if content is None:
-            return GlobalConfig()
-
-        try:
-            data = json.loads(content)
-        except json.JSONDecodeError as error:
-            raise ValueError(
-                f"Invalid JSON in global configuration file: {file}"
-            ) from error
-
-        if not isinstance(data, dict):
-            raise ValueError(f"Global configuration must be a JSON object: {file}")
-
-        return GlobalConfig()
-
-    def write(self) -> None:
-        file = self.globalPath / "settings.json"
-        RegisteryService.write(file, json.dumps({}))
+    data: dict[str, Any] = field(default_factory=dict)
+    global_path: Path = field(default_factory=_default_global_path)
 
     @property
-    def scope(self) -> ConfigScope:
-        return ConfigScope.GLOBAL
+    def settings_path(self) -> Path:
+        return self.global_path / "settings.json"
+
+    def to_dict(self) -> dict[str, Any]:
+        return dict(self.data)

@@ -1,17 +1,11 @@
 from abc import ABC, abstractmethod
-from typing import Any, Self
-
-from moka.domain.enums.ConfigScope import ConfigScope
+from typing import Any
 
 
 class Config(ABC):
-    @classmethod
-    @abstractmethod
-    def load(cls, *args: Any, **kwargs: Any) -> Self | None: ...
+    """Common contract for materialized configuration data."""
 
     @abstractmethod
-    def write(self) -> None: ...
-
-    @property
-    @abstractmethod
-    def scope(self) -> ConfigScope: ...
+    def to_dict(self) -> dict[str, Any]:
+        """Return a serializable copy of the configuration values."""
+        ...

@@ -1,21 +1,20 @@
 from dataclasses import dataclass
 from typing import ClassVar
 
-from moka.domain.interfaces.Config import Config
+from moka.config.models.GlobalConfig import GlobalConfig
 from moka.domain.models.Project import Project
 
 
 @dataclass
 class MokaAplication:
-    config: Config
+    config: GlobalConfig
     project: Project | None = None
-    projectConfig: Config | None = None
 
     _instance: ClassVar["MokaAplication | None"] = None
 
     @classmethod
     def initialize(
-        cls, config: Config, project: Project | None = None
+        cls, config: GlobalConfig, project: Project | None = None
     ) -> "MokaAplication":
         if cls._instance is None:
             cls._instance = cls(config=config, project=project)
@@ -29,7 +28,7 @@ class MokaAplication:
             )
         return cls._instance
 
-    def getConfig(self) -> Config:
+    def getConfig(self) -> GlobalConfig:
         return self.config
 
     def getProject(self) -> Project | None:

@@ -77,7 +77,7 @@
 
 ## Agent
 
-- [ ] [A][HIGH] (AGENT) TASK-001 — Fase 1: Higiene do projeto (pyproject,
+- [ ] [A][HIGH] (H/BLOCKED) TASK-001 — Fase 1: Higiene do projeto (pyproject,
   uv.lock, README)
   - Learning Value: LOW · Agent Suitability: PREFERRED (tooling/dependency)
   - Contexto: esqueleto uv já existe (§3.1 exige `pyproject.toml` + `uv.lock`);
@@ -89,6 +89,18 @@
     `uv sync` e `uv run moka` funcionam; README deixa de ser stub com
     propósito mínimo e comando de execução; nenhum comportamento de código
     alterado; sem dependências novas além das justificadas.
+  - Status 2026-12-07 (executor code-implementer): edições PRONTAS no working
+    tree (`pyproject.toml` description + license PEP 639; `README.md` 34
+    linhas; `uv.lock` já existia e estava coerente — `uv lock --check` exit 0).
+    Validações: `uv sync` ✅, `uv run moka` ✅, `unittest discover` ❌ exit 1
+    (31 testes, 1 falha PRÉ-EXISTENTE no HEAD: `test_history_path_is_the_project_events_file`
+    espera `.moka/history/events.jsonl` mas `Project.history_path` commitado
+    retorna `.moka/history.jsonl` — commit 9c85801, não tocado pelo executor).
+    Commit RETIDO pelo gate de validação. ⚠️ DECISÃO [H] PENDENTE: corrigir a
+    falha pré-existente como task separada OU autorizar commit da TASK-001
+    apesar da falha (ambos os caminhos exigem o DEV; arquivos envolvidos
+    `src/moka/domain/models/Project.py`/`tests/test_project.py` estão sob
+    alterações do DEV).
 
 - [ ] [A][MEDIUM] (AGENT) TASK-003 — Fase 1: Validar compatibilidade
   Python 3.14 × torch/sentence-transformers
@@ -107,7 +119,7 @@
   - Contexto: spec proíbe reorganização silenciosa (Context Brief §1.2);
     mover `src/moka/apps/domain/` para `src/moka/{Ports,Services,Domain,
     Infrastructure,Runtime,Config}` SOMENTE após plano aprovado.
-  - Depends on: TASK-006 (decisão de timing/plano)
+  - Depends on: TASK-006 (decisão registrada 2026-12-07: mover agora)
   - Done when: estrutura resultante corresponde a §4.2 (ou variante aprovada
     pelo DEV); imports corrigidos; `uv run moka` continua funcionando;
     nenhum comportamento alterado; nenhum diretório vazio criado além do
@@ -172,7 +184,8 @@
     dependência: usar uv (`uv add`/`uv sync`) mantendo `uv.lock` coerente;
     se troca de backend: ajustar apenas `tests/TestEmblading.py`; se
     manter script manual: apenas executar e registrar resultado.
-  - Depends on: TASK-051
+  - Depends on: TASK-051 (decisão registrada 2026-12-07), TASK-050 (escolha
+    do pacote conforme relatório)
   - Done when: `uv run python tests/TestEmblading.py` (ou comando
     equivalente decidido) executa sem erro de backend e imprime o embedding;
     alterações limitadas ao escopo autorizado pela decisão; nada fora do
@@ -453,7 +466,7 @@
     índice); compatibilidade com OpenCode e Codex validada com evidência
     documentada; nenhuma regra §23 quebrada.
 
-- [ ] [S][MEDIUM] (SHARED) TASK-049 — Workspace: validação da experiência
+- [x] [S][MEDIUM] (SHARED) TASK-049 — Workspace: validação da experiência
   Python no editor
   - Split: AGENT prepara checklist de validação e executa verificações
     automatizadas/CLI que não exigem GUI (JSON válido, caminhos existentes,
@@ -467,8 +480,9 @@
   - **Status da parte AGENT (2026-12-05): VERIFICADA** — JSON válido;
     `uv run --no-sync` usa `D:\Projects\Python\Moka\.venv\Scripts\python.exe`;
     `python -m unittest discover -s tests -p 'test_*.py' -v` passou nos 26
-    testes. **Resta somente o checklist GUI do DEV:** interpretador
-    selecionado no editor, ativação do terminal, Pylance e Test Explorer.
+    testes.
+  - **Status da parte DEV (2026-12-07): CONCLUÍDA** — DEV confirmou que a
+    validação manual do VS Code e do ambiente com uv rodou corretamente.
   - Depends on: TASK-048
   - Done when: checklist executado com resultado por item registrado
     (passou/falhou + evidência); qualquer falha vira nova task ou
@@ -497,20 +511,6 @@
   - Done when: schema completo aprovado pelo DEV e registrado; desbloqueia
     TASK-009, TASK-010, TASK-014, TASK-015, TASK-021, TASK-024.
 
-- [ ] [H][BLOCKED] (DEV) TASK-006 — Fase 1: Decidir timing/plano da
-  reorganização para a estrutura §4.2
-  - Priority: MEDIUM
-  - Contexto: DEV informou (2026-12-02) que a estrutura em camadas
-    (Services etc.) existe em OUTRO PC. Verificação de 2026-12-02:
-    `git log --all` + `git ls-tree origin/main` confirmam que essas pastas
-    NUNCA existiram no git (nem local, nem origin, nem histórico) — trabalho
-    não pushado. Contexto Brief §1.2 proíbe reorganizar código existente
-    silenciosamente. Decisão pendente: mover agora (Fase 1), adiar, ou
-    manter apps/domain e atualizar a spec.
-  - Depends on: None (paralela)
-  - Done when: DEV decide timing e aprova plano de movimentação; só então
-    TASK-007 executa.
-
 - [ ] [H][BLOCKED][ADIADO] (DEV) TASK-041 — Fase 7: Aprovar política de
   ranking (campos ausentes, calibração de score, método de fusão)
   - Priority: MEDIUM
@@ -529,19 +529,6 @@
     get_task_dependencies.
   - Depends on: None (paralela)
   - Done when: contratos aprovados pelo DEV; desbloqueia TASK-045.
-
-- [ ] [H][BLOCKED] (DEV) TASK-051 — Embeddings: decidir correção do erro de
-  backend ONNX em TestEmblading.py (decisão de dependência de runtime)
-  - Priority: MEDIUM
-  - Contexto: falha NÃO é de configuração do editor — é dependência de
-    runtime ausente (`onnxruntime` fora do lock/venv). O DEV autorizou
-    somente `.vscode`; alterar `pyproject.toml`/`uv.lock`/código exige
-    autorização explícita. Opções vindas do relatório da TASK-050 (ex.:
-    adicionar runtime ONNX via uv, trocar `backend` para torch, ou manter
-    como script manual fora do discovery).
-  - Depends on: TASK-050
-  - Done when: opção escolhida registrada pelo DEV com justificativa;
-    desbloqueia TASK-052.
 
 ---
 
@@ -605,6 +592,19 @@
     preservados. Validação: JSON válido; alteração APENAS em `.vscode/`.
   - Desbloqueia: TASK-049 (parte AGENT já verificada — ver status na task).
 
+- [x] [H] (DEV) TASK-006 — Fase 1: Decisão de timing/plano da reorganização
+  - Decisão: **mover agora** — DEV aprovou a execução da TASK-007 nesta
+    ciclagem (registrado 2026-12-07). As alterações não commitadas em `src/`
+    devem ser preservadas pelo executor (nenhuma revertida).
+  - Desbloqueia: TASK-007.
+
+- [x] [H] (DEV) TASK-051 — Embeddings: decisão sobre o erro de backend ONNX
+  - Decisão: **adicionar runtime ONNX via uv** (`uv add` mantendo `uv.lock`
+    coerente) — autorização explícita do DEV em 2026-12-07 para alterar
+    `pyproject.toml`/`uv.lock` neste escopo. Pacote exato (`onnxruntime` vs
+    `onnxruntime-directml`) conforme relatório da TASK-050.
+  - Desbloqueia: TASK-052 (executa após TASK-050 entregar o relatório).
+
 ---
 
 ## Notas de contexto
@@ -617,11 +617,12 @@
 - **Paralelismo inicial seguro:** TASK-001, TASK-002, TASK-003, TASK-004,
   TASK-005, TASK-006, TASK-018, TASK-025, TASK-027, TASK-037 e TASK-043
   não têm dependências e podem iniciar em paralelo (escopos distintos).
-- **Bloco workspace/uv (2026-12-05):** TASK-047 → TASK-048 concluídas
-  (config do editor implementada e validada, escopo: só `.vscode/`);
-  TASK-049 aberta — parte AGENT verificada, resta checklist GUI do DEV;
-  TASK-050 → TASK-051 (bloqueada) → TASK-052 inalteradas: cadeia do erro
-  ONNX (dependência de runtime, exige decisão do DEV).
+- **Bloco workspace/uv (atualizado em 2026-12-07):** TASK-047 → TASK-048 →
+  TASK-049 concluídas; validação do VS Code/uv confirmada pelo DEV. TASK-050
+  em execução; TASK-051 DECIDIDA (adicionar runtime ONNX via uv); TASK-052
+  pendente (executa após 050 definir o pacote). TASK-006 DECIDIDA (mover
+  agora) → TASK-007 liberada (execução cuidadosa com as alterações não
+  commitadas em `src/`).
 - **OUT-OF-SCOPE FINDING (registrado, não corrigido):** nome
   `tests/TestEmblading.py` não segue o padrão `test_*.py` do discovery
   configurado no `.vscode/settings.json` (e contém código de módulo

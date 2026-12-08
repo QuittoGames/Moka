@@ -1,8 +1,9 @@
 [project]
 name = "moka"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local-first project and task management for human developers and AI coding agents"
 readme = "README.md"
+license = "GPL-3.0-or-later"
 authors = [
     { name = "QuittoGames", email = "gustavomoreiraquitto@gmail.com" }
 ]

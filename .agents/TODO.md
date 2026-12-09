@@ -77,7 +77,7 @@
 
 ## Agent
 
-- [ ] [A][HIGH] (H/BLOCKED) TASK-001 — Fase 1: Higiene do projeto (pyproject,
+- [x] [A][HIGH] (AGENT) TASK-001 — Fase 1: Higiene do projeto (pyproject,
   uv.lock, README)
   - Learning Value: LOW · Agent Suitability: PREFERRED (tooling/dependency)
   - Contexto: esqueleto uv já existe (§3.1 exige `pyproject.toml` + `uv.lock`);
@@ -89,20 +89,15 @@
     `uv sync` e `uv run moka` funcionam; README deixa de ser stub com
     propósito mínimo e comando de execução; nenhum comportamento de código
     alterado; sem dependências novas além das justificadas.
-  - Status 2026-12-07 (executor code-implementer): edições PRONTAS no working
-    tree (`pyproject.toml` description + license PEP 639; `README.md` 34
-    linhas; `uv.lock` já existia e estava coerente — `uv lock --check` exit 0).
-    Validações: `uv sync` ✅, `uv run moka` ✅, `unittest discover` ❌ exit 1
-    (31 testes, 1 falha PRÉ-EXISTENTE no HEAD: `test_history_path_is_the_project_events_file`
-    espera `.moka/history/events.jsonl` mas `Project.history_path` commitado
-    retorna `.moka/history.jsonl` — commit 9c85801, não tocado pelo executor).
-    Commit RETIDO pelo gate de validação. ⚠️ DECISÃO [H] PENDENTE: corrigir a
-    falha pré-existente como task separada OU autorizar commit da TASK-001
-    apesar da falha (ambos os caminhos exigem o DEV; arquivos envolvidos
-    `src/moka/domain/models/Project.py`/`tests/test_project.py` estão sob
-    alterações do DEV).
+  - Concluída: `description` + `license` no `pyproject.toml`; README substituído
+    por instruções mínimas de projeto/execução; `uv.lock` já existia coerente
+    (`uv lock --check` exit 0). `uv sync`, `uv run moka` e suíte unitária
+    passaram. A suíte: 31 testes, exit 0, após corrigir `Project.history_path`
+    para `.moka/history/events.jsonl` conforme spec/teste. README/pyproject
+    estão no commit `83224ca` feito pelo DEV; o executor não criou commit
+    separado. Nenhuma dependência nova.
 
-- [ ] [A][MEDIUM] (AGENT) TASK-003 — Fase 1: Validar compatibilidade
+- [x] [A][MEDIUM] (AGENT) TASK-003 — Fase 1: Validar compatibilidade
   Python 3.14 × torch/sentence-transformers
   - Learning Value: LOW · Agent Suitability: PREFERRED (research/validation)
   - Contexto: UNKNOWN a validar, NÃO é decisão — requires-python >= 3.14
@@ -112,6 +107,11 @@
     real em 3.14 ou matriz de suporte oficial do pacote) com veredito
     compatível/incompatível; se incompatível, escalonar como nova decisão
     `[H][BLOCKED]` — NUNCA rebaixar Python nem trocar stack silenciosamente.
+  - Concluída (research-agent): compatível em Python 3.14.3 win_amd64 com
+    torch 2.15.0+cpu, sentence-transformers 6.3.0, transformers 5.26.0 e
+    tokenizers 0.23.3; imports, operações locais e encode end-to-end passaram.
+    PyPI e release notes do PyTorch corroboram wheels cp314-win. Sem mudança
+    de arquivos do projeto.
 
 - [ ] [A][MEDIUM] (AGENT) TASK-007 — Fase 1: Executar reorganização
   aprovada para a estrutura §4.2
@@ -124,8 +124,12 @@
     pelo DEV); imports corrigidos; `uv run moka` continua funcionando;
     nenhum comportamento alterado; nenhum diretório vazio criado além do
     plano aprovado.
+  - Status: decisão TASK-006 aprova mover agora, mas ainda falta plano
+    arquivo-a-arquivo conforme §4.2. O scheduler não retornou plano (falhas de
+    invocação); nenhum arquivo foi movido. Não executar `git mv` sem evitar
+    staging acidental das alterações existentes.
 
-- [ ] [A][MEDIUM] (AGENT) TASK-030 — Fase 5: Avaliar modelos de embedding
+- [x] [A][MEDIUM] (AGENT) TASK-030 — Fase 5: Avaliar modelos de embedding
   locais
   - Learning Value: LOW · Agent Suitability: PREFERRED (research)
   - Contexto: §14.1 — modelo pequeno, CPU, local, sem API remota, sem
@@ -135,6 +139,14 @@
   - Done when: comparação entregue ao DEV com evidência por candidato
     (tamanho, dimensionalidade, multilinguismo, desempenho CPU, licença) e
     recomendação — seleção final fica para TASK-031.
+  - Concluída (research-agent): E5-small e MiniLM multilíngue têm ~118M
+    parâmetros, 384 dimensões e pesos FP32 ~470,64 MB; limites ST de 512 e
+    128 tokens, respectivamente. Ambos declaram suporte a inglês/português.
+    Benchmark CPU disponível é limitado a Apple M4/frases curtas em inglês
+    (613 vs 612 frases/s), não extrapolável para Moka. Proposta: avaliar
+    E5-small como candidato e manter MiniLM como baseline; decisão/modelo
+    final permanece com DEV/TASK-031. §14.1 no contexto estava stale:
+    embeddings estão em `doc/GENERAL_SPECIFICATION.md` §13.1/OD-07.
 
 - [ ] [A][MEDIUM] (AGENT) TASK-037 — Fase 6: Estudar BM25 e comparar
   abordagens de indexação léxica
@@ -158,8 +170,12 @@
   - Done when: experimentos executados em datasets de teste representativos
     com resultado comparável por estratégia (incl. RRF vs alternativas e
     cenários com campos ausentes) entregues ao DEV; método documentado.
+  - Status: não iniciada; bloqueada por TASK-036 pendente e TASK-039 ainda
+    não implementada (depende da aprovação de implementação da TASK-038 após
+    o estudo). TASK-037 foi excluída pelo DEV; nenhum experimento desta task
+    foi executado.
 
-- [ ] [A][MEDIUM] (AGENT) TASK-050 — Embeddings: diagnosticar requisitos do
+- [x] [A][MEDIUM] (AGENT) TASK-050 — Embeddings: diagnosticar requisitos do
   backend ONNX do sentence-transformers (research)
   - Learning Value: LOW · Agent Suitability: PREFERRED (research)
   - Contexto: `tests/TestEmblading.py` (untracked) falha porque
@@ -176,20 +192,29 @@
     para torch / manter como script manual) e trade-offs, com evidência
     (docs oficiais/PyPI), entregue ao DEV; ZERO alterações em
     `pyproject.toml`, `uv.lock` ou código.
+  - Concluída (research-agent, read-only): DirectML é exposto por
+    `onnxruntime-directml`; `backend="onnx"` exige Optimum + ONNX Runtime.
+    `sentence-transformers 6.3.0` requer `transformers>=5,<6`, enquanto
+    `optimum-onnx 0.1.0` requer `<4.58`, então o resolver uv não encontra
+    solução. Wheels cp314-win existem; backend torch é suportado/default e
+    está instalado. A alternativa `optimum==1.9.1` não teve compatibilidade
+    de API validada. Relatório entregue; nenhuma dependência/arquivo alterado.
 
-- [ ] [A][MEDIUM] (AGENT) TASK-052 — Embeddings: executar a decisão da
+- [x] [A][MEDIUM] (AGENT) TASK-052 — Embeddings: executar a decisão da
   TASK-051 e validar o smoke test
   - Learning Value: LOW · Agent Suitability: PREFERRED (dependency/test)
-  - Contexto: NÃO iniciar antes de TASK-051 registrada. Se adição de
-    dependência: usar uv (`uv add`/`uv sync`) mantendo `uv.lock` coerente;
-    se troca de backend: ajustar apenas `tests/TestEmblading.py`; se
-    manter script manual: apenas executar e registrar resultado.
-  - Depends on: TASK-051 (decisão registrada 2026-12-07), TASK-050 (escolha
-    do pacote conforme relatório)
+  - Contexto: decisão DEV revisada após TASK-050: trocar o smoke test para
+    backend torch; ajustar apenas `tests/TestEmblading.py`, sem dependências.
+  - Depends on: TASK-051 (decisão revisada: torch) e TASK-050 (relatório)
   - Done when: `uv run python tests/TestEmblading.py` (ou comando
     equivalente decidido) executa sem erro de backend e imprime o embedding;
     alterações limitadas ao escopo autorizado pela decisão; nada fora do
     escopo decidido modificado.
+  - Concluída (code-implementer): selecionado `backend="torch"` e removida
+    a configuração ONNX/DirectML. Validação `uv run --no-sync python
+    tests/TestEmblading.py`: passed, exit 0, embedding impresso; `git diff
+    --check`: passed. Somente `tests/TestEmblading.py` alterado; sem
+    stage/commit.
 
 ---
 
@@ -488,6 +513,92 @@
     (passou/falhou + evidência); qualquer falha vira nova task ou
     OUT-OF-SCOPE FINDING, nunca correção silenciosa fora de `.vscode`.
 
+- [x] [S][HIGH] (SHARED) TASK-053 — Moka: interfaces do sistema de
+  execução e de tasks (contract only)
+  - Split: AGENT cria somente contratos de interface/tipo permitidos; DEV
+    aprova o mapa/compatibilidade (TASK-056) e decide Q11 (TASK-054) e Q12
+    (TASK-055) para os detalhes que dependem dessas decisões.
+  - Learning Value: MEDIUM (contratos arquiteturais, mas a direção já é
+    DECISION no spec §13.5) · Agent Suitability: ALLOWED (escopo mecânico
+    e delimitado; as decisões de forma Q11/Q12 permanecem DEV-owned)
+  - Ownership Reason: instrução explícita do DEV delimita "contract only";
+    direção arquitetural aprovada (C1, C3, §13.5); Architectural Gate
+    atendeu — Q11/Q12 extraídas como decisões do DEV (TASK-054/055) em
+    vez de resolvidas pelo agente. Fallback de política: `policy-consultant`
+    indisponível neste runtime — `task-scheduler-politic.md` aplicado
+    inline.
+  - Status 2026-12-08 (scheduler em fallback local após falha de provider do
+    subagent): planejamento STANDARD revisado, sem alteração de código. A
+    spec §13.9 e o Plan Approval Gate exigem aprovação explícita do mapa
+    detalhado antes de criar contratos públicos (TASK-056). Q11 impede
+    escolher o shape de Operation e, consequentemente, as assinaturas de
+    Runtime/Scheduler que a referenciam; Q12 bloqueia SOMENTE a superfície
+    de write-coordination do Scheduler. O runtime existente está em
+    `src/moka/core/runtime/MokaAplication.py`; `TaskService` já existe em
+    `src/moka/services/tasks/TasksService.py`, sem consumers locais
+    encontrados, mas compatibilidade externa permanece UNKNOWN.
+  - Decisão DEV 2026-12-08 (TASK-056): o contrato atual de `TaskService`
+    está aprovado e a classe será concreta em sua implementação futura;
+    NÃO convertê-la em Protocol e NÃO criar contrato paralelo. Os caminhos
+    Core propostos ficam aprovados somente de forma condicional, sem
+    resolver Q11/Q12 nem autorizar suas partes bloqueadas.
+  - Subtasks:
+    - TASK-053.1 [A] Definir o contrato de capacidades do TaskService perto
+      de seu consumer, preservando o módulo e os nomes públicos existentes.
+      Status: CONCLUÍDA pelo contrato já existente em `TasksService.py` e
+      aprovado pelo DEV; nenhuma alteração de arquivo necessária.
+    - TASK-053.2 [A] Definir os contratos Core de Operation/Action sem
+      implementação. Status: CONCLUÍDA — `core/operations/Operation.py`
+      define Structural Protocol com `project_target` explícito e genérico;
+      `core/actions/Action.py` define o contrato executável aprovado em
+      TASK-054. Nenhuma semântica de handler foi introduzida.
+    - TASK-053.3 [A] Definir os contratos de coordenação de Runtime e
+      OperationScheduler, mantendo suas responsabilidades separadas.
+      Status: CONCLUÍDA — `core/runtime/Runtime.py` coordena o lifecycle;
+      `core/runtime/OperationScheduler.py` cobre admission/concurrency/
+      scheduling. Write-coordination permanece fora do contrato, sob Q12.
+  - Contexto: spec `.agents/specs/moka-architecture.md` §4.1 (C1 Runtime
+    coordena a sequência completa), §4.3 (C3 toda operação com projeto-alvo
+    explícito, sem active-project implícito), §10.2 (FC-01 adapters só
+    traduzem; FC-03 projeto-alvo explícito), §13.5 (Operation = intenção
+    de alto nível; Action = trabalho limitado; Runtime ≠ OperationScheduler;
+    Protocol só em fronteira real; contracts near consumers, exceto Core),
+    §13.9 (detailed folder map e contratos públicos exigem aprovação DEV;
+    nenhuma escrita antes de TASK-056).
+  - Escopo candidato (válido somente após TASK-056): arquivos de
+    contrato/tipos apenas em
+    `src/moka/core/` (execution contracts de Operation/Action e contratos
+    de Runtime/OperationScheduler) e em `src/moka/services/tasks/`
+    (contrato de capacidades do TaskService), após investigar a colocação
+    real no repositório; preservar contratos públicos e convenções de
+    nomes existentes.
+  - Escopo proibido: implementações concretas de Operation; Action
+    handlers; implementação de Runtime ou Scheduler; persistência/
+    indexação; repositórios/infra; mudar comportamento de Task ou
+    Project; dependências novas; abstrações especulativas; OperationExecutor;
+    pacote universal `domain/interfaces` (o `domain/interfaces/Config.py`
+    existente permanece onde está — Q4); decidir Q11/Q12 silenciosamente;
+    renomear, mover ou apagar arquivos existentes; tocar nas alterações
+    já presentes no working tree.
+  - Depends on: None para o escopo contract-only concluído. TASK-055
+    permanece aberta exclusivamente para uma futura superfície de
+    write-coordination do Scheduler, que não foi introduzida.
+  - Done when: novos contratos importáveis; `python -m unittest discover
+    -s tests -p 'test_*.py'` segue passando; toda Operation identifica
+    explicitamente o projeto-alvo; Runtime e OperationScheduler com
+    responsabilidades separadas; domain independente de infra/runtime;
+    `typing.Protocol` apenas em fronteiras reais; sem herança artificial
+    nem registro universal de interfaces; detalhes bloqueados por Q11/Q12
+    REPORTADOS como decisão necessária ao DEV (marcados UNKNOWN, nunca
+    inventados); nenhum arquivo existente renomeado/movido/deletado.
+  - Concluída 2026-12-08: quatro contratos Core criados; `TaskService`
+    preservado como contrato concreto atual aprovado. Imports via
+    `uv run --no-sync python -c ...`: passed, exit 0. Suíte
+    `uv run --no-sync python -m unittest discover -s tests -p 'test_*.py'`:
+    31 testes passed, exit 0. `git --no-pager diff --check`: passed,
+    exit 0. Fast Verify: PASS, sem findings. Q12 não foi decidida e
+    nenhuma superfície de write-coordination foi criada.
+
 ---
 
 ## Blocked
@@ -530,9 +641,41 @@
   - Depends on: None (paralela)
   - Done when: contratos aprovados pelo DEV; desbloqueia TASK-045.
 
+- [ ] [H][BLOCKED] (DEV) (DECISION) TASK-055 — Decisão Q12: Scheduler
+  como fronteira de write-coordination (C5) ou fronteira adicional
+  - Priority: MEDIUM
+  - Contexto: spec §13.5 [UNKNOWN — Q12] — se o próprio OperationScheduler
+    pode fornecer a fronteira lógica de escrita por projeto exigida pelo
+    C5, ou se uma fronteira adicional é necessária. NÃO criar um segundo
+    `WriteCoordinator` automaticamente.
+  - Depends on: None (paralela)
+  - Done when: DEV registra a escolha; desbloqueia qualquer superfície de
+    write-coordination no contrato do Scheduler (continuação de TASK-053).
+
 ---
 
 ## Completed
+
+- [x] [H] (DEV) TASK-054 — Decisão Q11: Action executável e Operation
+  como Structural Protocol
+  - Decisão 2026-12-08: Action usa contrato executável; Operation usa
+    Structural Protocol, podendo ter implementações imutáveis (`frozen
+    dataclass`) sem herança obrigatória.
+  - O tipo de `project_target` permanece genérico para não resolver Q7;
+    nenhum modelo de active-project foi introduzido.
+  - Desbloqueia: TASK-053.2 e a superfície Operation-dependent de
+    TASK-053.3, ambas concluídas sem write-coordination.
+
+- [x] [H] (DEV) TASK-056 — TASK-053: mapa detalhado e compatibilidade
+  aprovados de forma delimitada (§13.9/Q17)
+  - Decisão 2026-12-08: o contrato atual de `TaskService` está correto e a
+    classe será concreta na implementação futura; não criar Protocol nem
+    contrato paralelo e não alterar `TasksService.py` nesta task.
+  - Os caminhos Core propostos foram aprovados apenas condicionalmente;
+    Q11/Q12 continuam abertas e bloqueiam as partes correspondentes. Esta
+    decisão não resolve globalmente Q17.
+  - Desbloqueia: conclusão de TASK-053.1 pelo contrato existente; nenhuma
+    implementação Core é liberada sem TASK-054/TASK-055 conforme aplicável.
 
 - [x] [H] (DEV) TASK-004 — Fase 2: Versão de UUID definida (OD-01)
   - Decisão: **UUIDv7** (time-ordenado). Registrado 2026-12-02.
@@ -599,11 +742,12 @@
   - Desbloqueia: TASK-007.
 
 - [x] [H] (DEV) TASK-051 — Embeddings: decisão sobre o erro de backend ONNX
-  - Decisão: **adicionar runtime ONNX via uv** (`uv add` mantendo `uv.lock`
-    coerente) — autorização explícita do DEV em 2026-12-07 para alterar
-    `pyproject.toml`/`uv.lock` neste escopo. Pacote exato (`onnxruntime` vs
-    `onnxruntime-directml`) conforme relatório da TASK-050.
-  - Desbloqueia: TASK-052 (executa após TASK-050 entregar o relatório).
+  - Decisão inicial (2026-12-07): adicionar runtime ONNX via uv.
+  - Decisão revisada pelo DEV após TASK-050 (2026-12-07): trocar o smoke test
+    para backend torch; não adicionar runtime ONNX. Evidência: conflito de
+    requisitos de `transformers` entre sentence-transformers 6.3.0 e
+    optimum-onnx 0.1.0; torch já instalado.
+  - Desbloqueia: TASK-052 (backend torch; somente `tests/TestEmblading.py`).
 
 ---
 
@@ -618,11 +762,10 @@
   TASK-005, TASK-006, TASK-018, TASK-025, TASK-027, TASK-037 e TASK-043
   não têm dependências e podem iniciar em paralelo (escopos distintos).
 - **Bloco workspace/uv (atualizado em 2026-12-07):** TASK-047 → TASK-048 →
-  TASK-049 concluídas; validação do VS Code/uv confirmada pelo DEV. TASK-050
-  em execução; TASK-051 DECIDIDA (adicionar runtime ONNX via uv); TASK-052
-  pendente (executa após 050 definir o pacote). TASK-006 DECIDIDA (mover
-  agora) → TASK-007 liberada (execução cuidadosa com as alterações não
-  commitadas em `src/`).
+  TASK-049 concluídas; TASK-050 concluída (ONNX incompatível com a resolução
+  atual); TASK-051 revisada pelo DEV para backend torch; TASK-052 em execução.
+  TASK-006 DECIDIDA (mover agora) → TASK-007 liberada, ainda aguardando plano
+  arquivo-a-arquivo e execução cuidadosa sem stagear alterações existentes.
 - **OUT-OF-SCOPE FINDING (registrado, não corrigido):** nome
   `tests/TestEmblading.py` não segue o padrão `test_*.py` do discovery
   configurado no `.vscode/settings.json` (e contém código de módulo

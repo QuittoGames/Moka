@@ -12,10 +12,7 @@ class EmbeddingServiceMOCK:
     def __post_init__(self) -> None:
         self.model = SentenceTransformer(
             "sentence-transformers/all-MiniLM-L6-v2",
-            backend="onnx",
-            model_kwargs={
-                "provider": "DmlExecutionProvider"
-            }
+            backend="torch",
         )
 
     def encode(self, text: str) -> list[float]:

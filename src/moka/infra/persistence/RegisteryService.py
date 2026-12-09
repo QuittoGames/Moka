@@ -1,5 +1,9 @@
+from ast import Not
+import json
+from multiprocessing import Value
 import os
 from pathlib import Path
+from re import I
 from tempfile import NamedTemporaryFile
 
 from moka.domain.exceptions.NotAFileError import NotAFileError
@@ -43,3 +47,26 @@ class RegisteryService:
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)
             raise
+
+    @staticmethod
+    def createFile(path:Path , name:str) -> None:
+        if not path.exists() or not path.is_dir():
+            raise ValueError("")
+
+        if name is None:
+            raise ValueError()
+
+        with (path / name).open("w", encoding="utf-8") as file:
+            return
+
+
+    @staticmethod
+    def createFileByContent(path:Path , name:str, content:str) -> None:
+        if not path.exists() or not path.is_dir():
+            raise ValueError("")
+
+        if name is None:
+            raise ValueError()
+
+        with (path / name).open("w", encoding="utf-8") as file:
+            json.dump(content, file, ensure_ascii=False, indent=4)

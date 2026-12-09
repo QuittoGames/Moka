@@ -36,10 +36,11 @@ class Project:
             return Path()
 
         return taskPath.absolute()
+
     @property
     def config_path(self) -> Path:
         return self.moka_path / "config.json"
 
     @property
     def history_path(self) -> Path:
-        return self.moka_path / "history.jsonl"
+        return self.moka_path / "history" / "events.jsonl"

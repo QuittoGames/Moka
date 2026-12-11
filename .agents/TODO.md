@@ -216,6 +216,82 @@
     --check`: passed. Somente `tests/TestEmblading.py` alterado; sem
     stage/commit.
 
+- [ ] [A][MEDIUM] (AGENT) TASK-057 — (RESEARCH) Viabilidade de entrada
+  vetorial nativa em LLM: retrieval embedding × model-input embedding
+  - Learning Value: MEDIUM · Agent Suitability: PREFERRED (research-only)
+  - Contexto: pergunta surgida em discussão técnica (2026-12-10): tasks do
+    Moka já possuem embeddings; seria possível enviá-los ao modelo sem
+    serializar como texto? Investigar: (a) aceitação de vetores contínuos
+    (`inputs_embeds` ou equivalente) por LLMs; (b) backends locais que
+    expõem isso (transformers, vLLM, llama.cpp, TGI, SGLang) e suas
+    restrições reais; (c) providers hospedados com capacidade equivalente;
+    (d) alinhamento entre embeddings do Sentence Transformers (espaço de
+    recuperação) e o espaço de entrada de um modelo generativo — projeção
+    treinada, encoder/connector, soft prompts; mesma dimensão NÃO implica
+    compatibilidade; (e) se OpenCode SDK v2 / plugins
+    (`ctx.aisdk.hook("language", ...)`, `LanguageModelV3`) permitem payload
+    não textual chegar ao backend sem serialização; (f) transporte entre
+    plugin TypeScript e Moka Python (HTTP local, JSON-RPC, IPC/stdio); (g)
+    contabilização de tokens/custo para entradas não textuais.
+  - Depends on: None (paralela)
+  - Proibido: implementar adapter, adicionar dependências, rodar
+    fine-tuning, migrar Moka para JavaScript, criar daemon/serviço
+    obrigatório, alterar código de produção, alterar specs ou este TODO.
+  - Done when: relatório em
+    `doc/research/moka-model-input-adapter-research.md` com
+    FACT/INFERENCE/PROPOSAL/UNKNOWN por afirmação, matriz de
+    compatibilidade (backend × suporte a entrada contínua × restrições ×
+    evidência × confidence), respostas explícitas às sete alíneas e lista
+    de UNKNOWNs com motivo; nenhuma mutação fora do relatório.
+
+- [ ] [A][HIGH] (AGENT) TASK-059 — (DOCUMENTATION)(MIGRATION) Centralizar
+  as especificações em `.agents/specs/`
+  - Learning Value: LOW · Agent Suitability: PREFERRED (documentation move)
+  - Contexto: DECISÃO DO DEV (2026-12-10): `.agents/specs/` passa a ser o
+    local central e autoritativo das especificações do Moka. Migrar
+    `doc/GENERAL_SPECIFICATION.md` →
+    `.agents/specs/GENERAL_SPECIFICATION.md` preservando o conteúdo;
+    consolidar duplicatas sem perder informação; atualizar referências ao
+    caminho antigo em `.agents/specs/moka-architecture.md`, `README.md` e
+    `.agents/state.json`; remover de `doc/` o que foi migrado (sem duas
+    fontes de verdade); preservar o que NÃO é especificação (`doc/audits/`,
+    relatórios, pesquisa). Artefatos históricos `.agents/protocol/**` e
+    `.agents/reviews/**` citam o caminho antigo com números de linha e NÃO
+    devem ser reescritos (snapshot histórico; regenerar via
+    codebase-explorer).
+  - Depends on: None
+  - Não fazer: alterar decisões arquiteturais, converter propostas em
+    decisões, modificar código-fonte, criar estrutura documental paralela.
+  - Done when: `.agents/specs/GENERAL_SPECIFICATION.md` existe com conteúdo
+    preservado; `doc/` contém apenas documentos não-especificação; busca
+    por `doc/GENERAL_SPECIFICATION` retorna zero ocorrências em arquivos
+    normativos/operativos (specs, README, TODO, state.json); `git status`
+    sem remoções inesperadas.
+  - Em execução (2026-12-10): `specification-engineer` nesta sessão.
+
+- [ ] [A][MEDIUM] (AGENT) TASK-060 — (DOCUMENTATION) Registrar nas specs o
+  conhecimento de embeddings de recuperação × entrada de modelo
+  - Learning Value: LOW · Agent Suitability: PREFERRED (documentation)
+  - Contexto: persistir, nas especificações canônicas, a distinção
+    **retrieval embeddings** (Sentence Transformers + Qdrant; busca
+    semântica; calculados em Python) × **model-input embeddings** (entrada
+    de modelo generativo; dependente de modelo/revisão/backend). Registrar
+    como PROPOSTA não aprovada: adapter de entrada de modelo com declaração
+    de compatibilidade source/target; separação Python (cálculo/domínio) ×
+    TypeScript (shim do OpenCode); as quatro camadas do caminho MCP (JSON
+    estruturado → serialização textual no prompt → tensor numérico →
+    integração de inferência); ausência de economia de tokens garantida; e
+    manutenção de AC-22 (sem embeddings brutos em respostas MCP comuns).
+  - Depends on: TASK-059 (local canônico das specs). TASK-057 alimenta a
+    evidência; enquanto ausente, os pontos correspondentes ficam
+    UNKNOWN/UNVERIFIED.
+  - Done when: spec de produto e contrato de arquitetura registram a
+    distinção, a proposta, as restrições (sem migração para JS, sem
+    dependência obrigatória de OpenCode/provider, sem injeção por dimensão
+    igual, sem daemon obrigatório) e a decisão aberta correspondente;
+    propostas permanecem marcadas como não aprovadas; nenhuma decisão
+    existente alterada.
+
 ---
 
 ## Shared
@@ -652,6 +728,22 @@
   - Done when: DEV registra a escolha; desbloqueia qualquer superfície de
     write-coordination no contrato do Scheduler (continuação de TASK-053).
 
+- [ ] [H][BLOCKED][HIGH] (DEV) (DECISION) TASK-058 — Decidir se a iniciativa
+  de adapter de entrada de modelo existe no Moka
+  - Learning Value: HIGH · Agent Suitability: SUPPORT_ONLY (evidência de
+    TASK-057)
+  - Contexto: decisão posterior ao relatório de TASK-057. Precisa cobrir:
+    existência da capacidade; ownership; backends suportados; modelos
+    suportados; contrato source/target (source: provider, modelo, revisão,
+    dimensão, normalização, schema; target: modelo, revisão, família,
+    backend, dimensão, formato de tensor, semântica de sequência,
+    metadados auxiliares); transporte; comportamento de fallback;
+    requisitos de compatibilidade; metodologia de medição de custo.
+    NUNCA pode ser marcada como aprovada por agente.
+  - Depends on: TASK-057 (relatório de viabilidade)
+  - Done when: DEV registra a decisão com justificativa cobrindo todos os
+    itens acima; desbloqueia qualquer implementação de adapter.
+
 ---
 
 ## Completed
@@ -772,4 +864,26 @@
   executável); renomear/reestruturar excede o escopo autorizado — vira
   decisão do DEV se quiser cobri-lo pelo Test Explorer.
 - **Idempotência:** ao reexecutar o scheduler, atualizar esta task list
-  existente — nunca duplicar IDs.
+  existente - nunca duplicar IDs.
+- **DECISÃO DO DEV (2026-12-10) — centralização de specs:** `.agents/specs/`
+  é o local central e autoritativo das especificações do Moka
+  (`GENERAL_SPECIFICATION.md` = spec de produto; `moka-architecture.md` =
+  contrato de arquitetura). `doc/` mantém apenas o que não é especificação
+  (auditorias, relatórios, pesquisa). `.agents/TODO.md` continua sendo
+  planejamento operacional; `.agents/state.json`, estado operacional.
+  Motivo: eliminar a fragmentação entre `doc/` e `.agents/` (TASK-059).
+- **Nota conceitual (2026-12-10):** `retrieval embedding` (Sentence
+  Transformers + Qdrant; usado para localizar tasks) ≠ `model-input
+  embedding` (entrada de um modelo generativo). Dimensão igual NÃO implica
+  compatibilidade semântica; embedding de recuperação nunca é injetado como
+  entrada neural sem adapter validado para aquele modelo/revisão/backend.
+  JSON estruturado via MCP, serialização textual no prompt, tensor numérico
+  e integração de inferência são quatro camadas diferentes. Ver TASK-057,
+  TASK-058 e TASK-060.
+- **Proveniência de artefatos históricos:** `.agents/protocol/docs/
+  codebase-explorer.json`, `.agents/protocol/tasks/temp/moka-arch-reorg.json`
+  e `.agents/reviews/config-refactor-audit.json` citam
+  `doc/GENERAL_SPECIFICATION.md` com números de linha. São snapshot
+  histórico e NÃO serão reescritos (trocar o caminho sem reajustar as
+  linhas produziria evidência falsa); regenerar via `codebase-explorer`
+  quando necessário.

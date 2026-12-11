@@ -3,7 +3,7 @@ from typing import Any, Protocol, TypeVar
 from moka.core.protocol.Operation import Operation
 
 
-OperationT = TypeVar("OperationT", bound=Operation[Any])
+OperationT = TypeVar("OperationT", bound=Operation[Any], contravariant=True)
 
 
 class OperationScheduler(Protocol[OperationT]):

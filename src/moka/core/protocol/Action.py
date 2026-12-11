@@ -1,7 +1,7 @@
 from typing import Protocol, TypeVar
 
 
-ResultT = TypeVar("ResultT")
+ResultT = TypeVar("ResultT", covariant=True)
 
 
 class Action(Protocol[ResultT]):

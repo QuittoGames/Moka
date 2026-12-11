@@ -3,8 +3,8 @@ from typing import Any, Protocol, TypeVar
 from moka.core.protocol.Operation import Operation
 
 
-OperationT = TypeVar("OperationT", bound=Operation[Any])
-ResultT = TypeVar("ResultT")
+OperationT = TypeVar("OperationT", bound=Operation[Any], contravariant=True)
+ResultT = TypeVar("ResultT", covariant=True)
 
 
 class Runtime(Protocol[OperationT, ResultT]):

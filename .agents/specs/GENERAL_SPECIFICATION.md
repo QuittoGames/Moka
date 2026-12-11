@@ -10,7 +10,9 @@
 | **Package manager** | uv |
 | **Architecture** | Layered Architecture + Domain-oriented organization + Modular Monolith |
 | **Consolidated from** | MOKA — Master Specification v0.2 and MOKA — Project Context Brief |
-| **Document location rationale** | The repository's established documentation directory is doc/. The brief's suggested docs/ path was therefore not used (see §23.2, INC-07). |
+| **Document location rationale** | Originally authored in the repository's established documentation directory, `doc/` (the brief's suggested `docs/` path was therefore not used — see §23.2, INC-07). **Relocated to `.agents/specs/` on 2026-12-10 by DEV decision**, which establishes `.agents/specs/` as the central, authoritative location for Moka specifications (see the relocation note below). |
+
+**Relocation note (2026-12-10)** — This document was moved from `doc/GENERAL_SPECIFICATION.md` to `.agents/specs/GENERAL_SPECIFICATION.md` by explicit DEV decision on 2026-12-10, establishing `.agents/specs/` as the central, authoritative location for Moka specifications. The document body was preserved on relocation; apart from this metadata line, this note, and the relocation bullet in §25, no section was rewritten. Repository-state statements in §23 reflect the review at authoring time and are intentionally left unchanged.
 
 ---
 
@@ -767,6 +769,18 @@ The diagram above is illustrative of the default state set, not a mandated trans
 
 **[Open]** Score normalization/aggregation (OD-08) and missing-field ranking policy (OD-09) require experiments.
 
+### 13.4 Retrieval embeddings are not model input
+
+**[FACT]** The embeddings configured in §13.1–§13.3 are **retrieval embeddings**: vectors produced locally by Sentence Transformers and used only for semantic search, ranking and Qdrant named-vector retrieval (§11, §12). They are never sent to a generative model, either as text or as a numeric tensor.
+
+**[FACT]** A **model-input embedding** — a representation that is compatible with the input layer of a specific generative model — is a different artifact from a retrieval embedding and is not interchangeable with it. Equal dimensionality does **not** imply semantic compatibility; a 384-dimensional retrieval embedding cannot be inserted into a model that accepts 384-dimensional input and be treated as functional.
+
+**[PROPOSAL]** Any neural injection of embeddings into a generative model would require a separate adapter that depends on the specific model revision and inference backend, is subject to explicit DEV decision (OD-25), and is not part of the current requirements or phases. See `.agents/specs/moka-architecture.md` §14 for the recorded distinction, proposal and open question.
+
+**[UNKNOWN]** Whether such an adapter is feasible for any supported backend, and any effect on token accounting or cost, remains unverified. No token saving is guaranteed, and no figure may be asserted without reproducible measurement.
+
+**[FACT]** AC-22 is unaffected and remains in force: ordinary CLI and MCP responses never include raw embedding arrays.
+
 ---
 
 ## 14. MCP interface
@@ -1000,6 +1014,7 @@ Incremental enrichment is performed by updating an initially incomplete task.
 | **OD-22** | Organizational groups (brief §6.1) vs. absent from task schema | Open (ambiguity, AMB-01) | Phase 2/3 |
 | **OD-23** | Whether lexical search uses Qdrant or a separate local implementation | Open | Phase 6 |
 | **OD-24** | Test/lint/type tooling adoption (pytest/Ruff/Pyright) | Candidate | Phase 1 |
+| **OD-25** | Optional model-input adapter (retrieval embedding → generative model input) | Proposed, not approved; feasibility under research | None of the current phases |
 
 ### 21.1 Category and tag catalogs
 
@@ -1181,6 +1196,7 @@ Note: the doc/arquiteture.drawio UNKNOWN was resolved during post-write validati
 ## 25. Document status
 
 - **Status:** Consolidated specification v1.0 draft for DEV review.
+- **Relocation (2026-12-10):** Moved from `doc/GENERAL_SPECIFICATION.md` to `.agents/specs/GENERAL_SPECIFICATION.md` by explicit DEV decision, which makes `.agents/specs/` the central, authoritative specifications location. The document body was preserved (see the metadata row and relocation note at the top).
 - **Scope of this document:** specification and repository analysis only. No source code, pyproject.toml, README.md, or doc/arquiteture.drawio was modified.
 - **Authority:** This document is a specification artifact. It does not itself approve any **[Open]** or **[Proposed]** item. Architectural and public-contract decisions remain with the DEV.
 - **Next step:** DEV review of §21 (open decisions) and §23 (inconsistencies), followed by Phase 1 planning.

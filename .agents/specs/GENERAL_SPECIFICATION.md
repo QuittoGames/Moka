@@ -769,17 +769,33 @@ The diagram above is illustrative of the default state set, not a mandated trans
 
 **[Open]** Score normalization/aggregation (OD-08) and missing-field ranking policy (OD-09) require experiments.
 
-### 13.4 Retrieval embeddings are not model input
+### 13.4 Retrieval embeddings and downstream model-input adaptation
 
-**[FACT]** The embeddings configured in §13.1–§13.3 are **retrieval embeddings**: vectors produced locally by Sentence Transformers and used only for semantic search, ranking and Qdrant named-vector retrieval (§11, §12). They are never sent to a generative model, either as text or as a numeric tensor.
+**[FACT]** The embeddings configured in §13.1–§13.3 are **retrieval embeddings**: vectors produced locally by Sentence Transformers and used for semantic search, ranking and Qdrant named-vector retrieval (§11, §12). They represent task fields in the retrieval model's vector space; they are not automatically the token embeddings or input representation expected by a generative model, and are never sent to a generative model as text or as a numeric tensor under the current contract.
 
-**[FACT]** A **model-input embedding** — a representation that is compatible with the input layer of a specific generative model — is a different artifact from a retrieval embedding and is not interchangeable with it. Equal dimensionality does **not** imply semantic compatibility; a 384-dimensional retrieval embedding cannot be inserted into a model that accepts 384-dimensional input and be treated as functional.
+**[FACT]** The current Moka contract remains retrieval-oriented: the authoritative task is JSON, Qdrant is a derived index, and ordinary CLI/MCP responses do not expose raw embedding arrays (AC-22). The current candidate retrieval model recorded in `.agents/TODO.md` TASK-031 is `paraphrase-multilingual-MiniLM-L12-v2`; it remains subject to the validation recorded in that task and is not a universal model-input format.
 
-**[PROPOSAL]** Any neural injection of embeddings into a generative model would require a separate adapter that depends on the specific model revision and inference backend, is subject to explicit DEV decision (OD-25), and is not part of the current requirements or phases. See `.agents/specs/moka-architecture.md` §14 for the recorded distinction, proposal and open question.
+**[FACT]** A **model-input embedding** — a representation compatible with the input of a specific generative model — is a different artifact from a retrieval embedding and is not interchangeable with it. Equal dimensionality does **not** imply semantic compatibility: a 384-dimensional retrieval embedding cannot be inserted into a model that accepts 384-dimensional input and be treated as functional. A projection, normalization or reshape is not semantically valid by itself. Any learned projection or adapter must be trained or otherwise aligned for the specific source/target pairing and evaluated for task-retrieval fidelity and downstream model behavior.
 
-**[UNKNOWN]** Whether such an adapter is feasible for any supported backend, and any effect on token accounting or cost, remains unverified. No token saving is guaranteed, and no figure may be asserted without reproducible measurement.
+**[PROPOSAL — exploratory; not an implementation requirement]** A future harness or inference integration may investigate using retrieved task embeddings as continuous/vector inputs to a generative model, instead of serializing every retrieved task into prompt text. This would require a distinct **model-input adapter** and an inference backend that explicitly accepts the target representation (for example, an `inputs_embeds`-like interface or an equivalent native vector-input contract). A normal MCP tool response, even when represented as structured JSON, does not guarantee that a harness will bypass text serialization or place tensors directly into the model's input sequence. This proposal is subject to explicit DEV decision under OD-25 and is not part of the current requirements or phases.
 
-**[FACT]** AC-22 is unaffected and remains in force: ordinary CLI and MCP responses never include raw embedding arrays.
+The adapter is a mapping between two explicitly identified spaces:
+
+- **Source space:** Moka retrieval model identifier and revision, vector schema/version, dimension, normalization, field identity (title/description/requirements), and any preprocessing or pooling behavior.
+- **Target space:** exact generative model and revision, model family, inference backend/provider, expected input dimension and tensor layout, sequence semantics, masks/position metadata, and other backend-specific requirements.
+- **Adapter artifact:** adapter identifier/version, compatibility declaration, transformation method, and validation evidence. If the mapping is learned, its training/alignment data and artifact provenance must also be recorded.
+
+**[PROPOSAL]** Adapter compatibility may be defined per exact model/version or per demonstrably compatible model family/backend. The system must not assume that one adapter works for every provider or revision. The compatibility key should include both the source embedding specification and the target model/backend specification; changing either side may invalidate the adapter.
+
+**[ARCHITECTURAL BOUNDARY]** This proposal does not turn Moka into an agent, LLM orchestrator or inference server. Moka Core remains Python, local-first, provider-independent and harness-independent. Retrieval, indexing and source embeddings remain Moka responsibilities. A model-input adapter may live in a separate consumer/harness integration or optional inference bridge. An OpenCode integration may require a TypeScript plugin shim because of the harness extension boundary, but vector retrieval, projection work and model-specific processing need not be reimplemented in JavaScript; a local Python service/process may perform those responsibilities behind an explicit IPC contract.
+
+**[UNKNOWN — requires research]** The previous OpenCode SDK discussion identified a custom language-model integration (including the `LanguageModelV3` / `ctx.aisdk.hook("language")` direction) as a possible extension point. Its exact availability and semantics in the targeted OpenCode V2 version, and whether it can carry a non-text payload all the way to a compatible inference backend, must be verified against the actual SDK and provider implementation. A plugin hook can adapt a request boundary; it cannot add native vector-input support to a backend that does not implement it.
+
+**[FACT]** MCP remains an application/tool interface, not a tensor transport guarantee. Returning an array from `getTasks()` or another MCP tool can still cause the harness to serialize that array into tool-result context. Raw embeddings therefore remain excluded from ordinary MCP responses. Any future vector transfer must define a separate, explicit transport path (potentially local IPC or a backend-specific request channel), payload format, limits and compatibility checks; it must not silently change the standard MCP result contract.
+
+**[UNKNOWN — requires measurement]** Whether such an adapter is feasible for any supported backend, and its effects on token accounting or cost, remain unverified. Native vector input may reduce the amount of task description text placed in a prompt, but does not guarantee fewer billed tokens or lower inference cost. Hosted providers may not expose arbitrary embedding inputs or may meter requests differently; local inference still incurs sequence-length, compute, memory and context-window costs. Any claimed savings must be measured for each supported provider/backend, separately tracking prompt-token count, billable usage, payload bytes, latency and inference cost. No token saving is guaranteed without reproducible measurement.
+
+**[PROPOSAL]** This exploration does not approve adapter training, change the ordinary MCP contract, select an inference provider, add an OpenCode dependency to Moka, or authorize source-code changes. These remain future decisions under OD-25 and the architecture-contract question Q18. See `.agents/specs/moka-architecture.md` §14 for the recorded distinction, proposal and open question.
 
 ---
 
@@ -1014,7 +1030,7 @@ Incremental enrichment is performed by updating an initially incomplete task.
 | **OD-22** | Organizational groups (brief §6.1) vs. absent from task schema | Open (ambiguity, AMB-01) | Phase 2/3 |
 | **OD-23** | Whether lexical search uses Qdrant or a separate local implementation | Open | Phase 6 |
 | **OD-24** | Test/lint/type tooling adoption (pytest/Ruff/Pyright) | Candidate | Phase 1 |
-| **OD-25** | Optional model-input adapter (retrieval embedding → generative model input) | Proposed, not approved; feasibility under research | None of the current phases |
+| **OD-25** | Whether to support optional model-input/vector adapters (retrieval embedding → generative model input), and where their contract and implementation belong (Moka Core, harness integration or inference backend), including source/target compatibility, transport and cost accounting. | Open; exploratory proposal only, not approved; feasibility under research | Embedding configuration, MCP contract, harness integrations; does not block core retrieval/search |
 
 ### 21.1 Category and tag catalogs
 
@@ -1195,8 +1211,9 @@ Note: the doc/arquiteture.drawio UNKNOWN was resolved during post-write validati
 
 ## 25. Document status
 
-- **Status:** Consolidated specification v1.0 draft for DEV review.
-- **Relocation (2026-12-10):** Moved from `doc/GENERAL_SPECIFICATION.md` to `.agents/specs/GENERAL_SPECIFICATION.md` by explicit DEV decision, which makes `.agents/specs/` the central, authoritative specifications location. The document body was preserved (see the metadata row and relocation note at the top).
-- **Scope of this document:** specification and repository analysis only. No source code, pyproject.toml, README.md, or doc/arquiteture.drawio was modified.
+- **Status:** Consolidated specification v1.1 draft for DEV review (updated 2026-12-10).
+- **Relocation (2026-12-10):** Moved from `doc/GENERAL_SPECIFICATION.md` to `.agents/specs/GENERAL_SPECIFICATION.md` by explicit DEV decision, which makes `.agents/specs/` the central, authoritative specifications location. The document body was preserved on relocation (see the metadata row and relocation note at the top).
+- **Revision note (2026-12-10):** Added §13.4 to distinguish Moka retrieval embeddings from optional downstream model-input adapters, and added OD-25. These are exploratory notes only; they do not authorize adapter implementation, model fine-tuning, raw-vector MCP responses or an OpenCode dependency in Moka.
+- **Scope of this document:** specification and repository analysis only. No source code, pyproject.toml, README.md, or doc/arquiteture.drawio was modified by this documentation update.
 - **Authority:** This document is a specification artifact. It does not itself approve any **[Open]** or **[Proposed]** item. Architectural and public-contract decisions remain with the DEV.
-- **Next step:** DEV review of §21 (open decisions) and §23 (inconsistencies), followed by Phase 1 planning.
+- **Next step:** complete TASK-057 research, then DEV review of OD-25/TASK-058 before any model-input adapter work. Existing core retrieval and search work is not blocked.

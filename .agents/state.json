@@ -1,24 +1,34 @@
 {
-  "updated_at": "2026-12-02T18:28:56-03:00",
-  "objective": "Planejamento inicial do Moka concluído: especificação geral e plano de tasks prontos; aguardando decisões do DEV para iniciar a Fase 1.",
-  "task": "Especificação geral (doc/GENERAL_SPECIFICATION.md) e plano inicial (.agents/TODO.md, 46 tasks) criados e validados",
-  "operational_context": "Repositório Moka em esqueleto uv (Python >=3.14, sem uv.lock, sem testes). Documentação humana em doc/; artefatos de agente em .agents/. Nenhum arquivo rastreado foi modificado na sessão.",
+  "updated_at": "2026-12-11T23:26:00-03:00",
+  "objective": "Revisão documental concluída: remover integralmente embeddings, Qdrant, vetores, busca semântica/híbrida e model-input adapters do escopo ativo do Moka, preservando a arquitetura existente, persistência JSON, busca textual, concorrência, CLI e MCP. Nenhum código ou dependência foi alterado nesta tarefa.",
+  "task": "Cleanup arquitetural/documental de 2026-12-11 concluído em `.agents/specs/GENERAL_SPECIFICATION.md`, `.agents/specs/moka-architecture.md`, `.agents/TODO.md` e no cabeçalho histórico de `doc/research/moka-model-input-adapter-research.md`. OD-25/Q18 e TASK-058 estão fechados com a decisão do DEV de não seguir com adapters. As specs estão em Revision 5 / spec de produto v1.2.",
+  "operational_context": "Especificações autoritativas continuam em `.agents/specs/`. O escopo ativo é: Modular Monolith + Layered Architecture + Domain-oriented organization; JSON autoritativo com um documento por task; JSONL; SHA-256; escritas atômicas; schemas versionados; índices derivados apenas metadata/textuais; busca textual e filtros determinísticos; zero-LLM; Core Python; CLI/MCP sobre os mesmos Services/Runtime; nenhum daemon/harness obrigatório. Fases vetoriais 5 e 7 foram removidas sem reutilizar números; Fase 6 é busca textual e Fase 8 CLI/MCP. `doc/research/moka-model-input-adapter-research.md` é pesquisa histórica encerrada, não dependência.",
   "human_scope": [
-    "13 decisões [H][BLOCKED] no .agents/TODO.md (TASK-002, 004, 005, 006, 011, 018, 025, 027, 031, 032, 038, 041, 043)",
-    "TASK-014 — modelagem de domínio Task/Project (Learning Value HIGH)"
+    "Decisões [H][BLOCKED] não vetoriais continuam com o DEV, inclusive TASK-002, TASK-005, TASK-041 (ranking textual após evidência), TASK-043 (schemas MCP) e TASK-055/Q12 (write coordination)",
+    "Reconciliações preservadas e NÃO resolvidas: TASK-027 (manifest agregado) × C8 (metadata dentro do JSON de cada task); TASK-018 (só atomic replace/last writer wins) × C5 (coordenador lógico único por projeto)",
+    "Trabalho preexistente do DEV em `src/moka/core/protocol/Operation.py` permanece intacto; o código atual de Operation/Action reflete a hierarquia antiga e está registrado como divergência, sem correção nesta tarefa",
+    "Decisão futura separada seria necessária para remover ou alterar o protótipo `infra/embeddings/EmbeddingService.py`, `tests/TestEmblading.py` ou a dependência `sentence-transformers`; esta tarefa proibiu essas mudanças"
   ],
   "ai_scope": [
-    "Executar tasks [A] e [S] do .agents/TODO.md respeitando dependências e Standing Constraints (Master Spec §23)"
+    "Executar somente tasks [A]/[S] ativas do `.agents/TODO.md`, respeitando dependências, Standing Constraints e Architectural Gates",
+    "Manter busca somente textual + filtros; BM25 continua candidato não aprovado; nenhum algoritmo textual ou formato de índice pode ser escolhido silenciosamente",
+    "Não reintroduzir embeddings, Qdrant, vetores, busca semântica/híbrida, adapters ou projectors sem uma nova decisão explícita do DEV",
+    "Para Operation/Action: Operation é primitiva baixa Read/Write/Update/Delete com `project_target` baseado em `domain.models.Project`; Action é caso de uso alto executável que compõe Operations. Action não é automaticamente atômica nem race-free; nenhum OperationHandler foi aprovado"
   ],
   "open_questions": [
-    "Allowlist do task-scheduler aponta para docs/TODO*.md; artefato migrado para .agents/TODO.md — ajuste do frontmatter global pendente de autorização do DEV",
-    "Autor no pyproject.toml (QuittoGames) diverge de Quitto na Master Spec §25",
-    "doc/arquiteture.drawio vazio (0 bytes) e com typo no nome"
+    "OD-03/04/05/18 e Q2/Q6: algoritmo textual, ordenação, formato de índice e metadata de recuperação continuam abertos; BM25 não aprovado",
+    "Q1, Q4–Q10, Q12–Q15 e Q17 permanecem abertos conforme o contrato; Q11 está resolvida delimitadamente (Action executável, Operation Structural Protocol, nova hierarquia e Project como project_target), restando apenas assinaturas/result types como detalhe de implementação",
+    "OD-11/12 e Q8/Q12/Q14/Q15: locking, lost updates, expected_revision e coordenação simultânea CLI+MCP continuam abertos",
+    "TASK-027 × C8 e TASK-018 × C5 continuam inconsistências de planejamento/arquitetura que exigem decisão do DEV",
+    "OD-25, OD-06/07/08/23, Q3, Q16 e Q18 estão FECHADOS por remoção de escopo; não são questões abertas"
   ],
   "blockers": [
-    "13 decisões arquiteturais [H][BLOCKED] do TODO pendentes de aprovação do DEV"
+    "Nenhuma implementação de busca textual deve começar antes das aprovações já registradas em TASK-038 e das decisões de algoritmo/formato aplicáveis",
+    "Write-coordination do Scheduler continua bloqueada por TASK-055/Q12; nenhum segundo WriteCoordinator deve ser criado automaticamente",
+    "O subagente `planning/task-scheduler` voltou a produzir saída incoerente e fora do projeto; o main agent executou o protocolo diretamente",
+    "O `specification-engineer` gravou grande parte da Revision 5, mas foi interrompido por 'Free usage limit reached'; o main agent auditou e concluiu a revisão"
   ],
-  "validation": "Spec: 1185 linhas, 26 seções, git status sem arquivos rastreados modificados. TODO: 46 tasks TASK-001..046 únicas, formato AGENTS.md §16 completo.",
-  "next_step": "DEV: revisar doc/GENERAL_SPECIFICATION.md e decidir as tasks [H][BLOCKED]; autorizar ajuste do allowlist do task-scheduler para .agents/TODO*.md",
-  "summary": "Sessão de planejamento: Master Spec v0.2 + Context Brief consolidados em doc/GENERAL_SPECIFICATION.md; roadmap Fases 1–8 decomposto em 46 tasks em .agents/TODO.md com ownership [H]/[A]/[S] e 13 gates de decisão do DEV. Estrutura .agents/ inicializada."
+  "validation": "Verificado por inspeção e busca textual: nenhuma task vetorial permanece ativa; TASK-033/034/035/036/042 estão em `Closed / Out of scope` como CANCELLED e não implementadas; TASK-058 registra a decisão DEV de rejeitar adapters; TASK-037/039/040/041/044/045/046 foram reescritas para texto/filtros. Spec de produto: requisitos, domínio, `.moka/`, persistência, erros, invariantes, testes, fases, ODs e ACs revisados; OD-25 fechada; AC-22/24/25 superseded; AC-19/20 reformulados. Contrato: C4/Q3/Q16/Q18 fechados, C9 preservado como port textual, §14 reduzido a nota histórica e §15 documenta Operation/Action sem inventar transações. `git diff --check`: passou (somente avisos LF→CRLF). NÃO executado: testes, build ou validação de runtime, pois nenhum código mudou. Nenhum agente alterou `src/`, `tests/`, `pyproject.toml`, `uv.lock` ou `README.md` nesta cleanup; as modificações preexistentes nesses arquivos foram preservadas.",
+  "next_step": "DEV: revisar a spec de produto v1.2 e o contrato Revision 5. O roadmap ativo segue com fundação, domínio/persistência, gerenciamento, índices metadata/textuais, busca textual, CLI e MCP. Quando o DEV decidir, reconciliar TASK-027×C8 e TASK-018×C5; qualquer remoção do protótipo/dependência de embeddings ou ajuste do código Operation/Action exige tarefa separada autorizada.",
+  "summary": "Cleanup documental de escopo concluído sem redesenho. A arquitetura Modular Monolith/Layered/Domain-oriented foi preservada; JSON/JSONL/SHA-256/atomic writes/schema versioning e derived-index recovery continuam centrais. Todo trabalho vetorial ativo foi cancelado ou encerrado como histórico, sem fingir implementação. OD-25/Q18 foram fechadas pela decisão do DEV de abandonar adapters. A nova semântica aprovada é Operation primitiva baixa e Action caso de uso alto composto, mantendo a decisão anterior de Action executável e Operation Structural Protocol, com `project_target` baseado em Project e sem TypeVar por conveniência. Nenhuma garantia transacional foi inventada e as decisões de concorrência continuam abertas."
 }

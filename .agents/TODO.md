@@ -22,7 +22,9 @@
 > `state.json`). Backlog canônico: `.agents/TODO.md` — convenção do
 > projeto = `doc/` (humano) × `.agents/` (agente).
 > **Regra de sequência (§22):** persistência núcleo (Fase 2) precede busca
-> avançada (Fases 5–7). A ordem exata pode ser ajustada por dependências.
+> textual (Fase 6). As antigas Fases 5 e 7 (vetorial/híbrida) foram removidas
+> do escopo em 2026-12-11 e seus números não são reutilizados. A ordem exata
+> pode ser ajustada por dependências.
 
 ## Standing Constraints (§23 — aplicam a TODAS as tasks)
 
@@ -38,7 +40,15 @@
    de tasks · rebuild automático de índices · mudança de licença sem
    autorização · inventar soluções para decisões arquiteturais abertas (§24).
 5. Nunca descartar silenciosamente documento de task original; escrita de JSON
-   com sucesso nunca prova que indexação vetorial também sucedeu (§16.2/§20).
+   com sucesso nunca prova que a atualização de um índice derivado
+   (metadata/textual) também sucedeu. Persistir JSON primeiro, tentar
+   atualizar o índice e reportar degradação; recovery de falha é manual.
+6. **Escopo vetorial encerrado pelo DEV em 2026-12-11:** embeddings, Sentence
+   Transformers, Qdrant/VectorStore, named vectors, model-input adapters,
+   busca semântica/vetorial e fusão híbrida não são trabalho ativo nem
+   decisão futura pendente. Pesquisas anteriores são apenas histórico.
+   Busca ativa = textual + filtros determinísticos; BM25 continua candidato
+   não aprovado. Nenhuma task desta revisão autoriza alterar código agora.
 
 ## Legenda
 
@@ -52,6 +62,9 @@
   Nenhuma task `[H]` é convertida silenciosamente em `[A]`.
 - Tasks sem dependência comum podem executar em paralelo (§ RULES:
   Parallelism); nunca em escopos mutáveis conflitantes.
+- `CANCELLED — OUT OF SCOPE` = trabalho não executado e removido do roadmap
+  por decisão do DEV; preservado para rastreabilidade, nunca conta como
+  implementação concluída nem pode ser retomado sem nova decisão do DEV.
 
 ---
 
@@ -112,6 +125,9 @@
     tokenizers 0.23.3; imports, operações locais e encode end-to-end passaram.
     PyPI e release notes do PyTorch corroboram wheels cp314-win. Sem mudança
     de arquivos do projeto.
+  - Encerramento de escopo (2026-12-11): validação histórica concluída; a
+    stack de embeddings à qual se refere foi removida do roadmap pelo DEV.
+    Não é requisito de compatibilidade atual nem trabalho a retomar.
 
 - [ ] [A][MEDIUM] (AGENT) TASK-007 — Fase 1: Executar reorganização
   aprovada para a estrutura §4.2
@@ -146,34 +162,39 @@
     (613 vs 612 frases/s), não extrapolável para Moka. Proposta: avaliar
     E5-small como candidato e manter MiniLM como baseline; decisão/modelo
     final permanece com DEV/TASK-031. §14.1 no contexto estava stale:
-    embeddings estão em `doc/GENERAL_SPECIFICATION.md` §13.1/OD-07.
+    embeddings estão em `.agents/specs/GENERAL_SPECIFICATION.md`
+    §13.1/OD-07 (migrado de `doc/` por decisão do DEV em 2026-12-10).
+  - Encerramento de escopo (2026-12-11): avaliação histórica concluída; o
+    DEV removeu embeddings do Moka. OD-07 está fechada e nenhum modelo
+    candidato orienta implementação atual.
 
 - [ ] [A][MEDIUM] (AGENT) TASK-037 — Fase 6: Estudar BM25 e comparar
-  abordagens de indexação léxica
+  abordagens de indexação textual
   - Learning Value: LOW · Agent Suitability: PREFERRED (research)
-  - Contexto: §15.2 — candidatos: índice invertido custom, BM25, indexação
-    de texto do Qdrant, sparse vectors, outras soluções locais. PROIBIDO
-    introduzir SQL/FTS5 só para full-text search.
-  - Depends on: None (paralela às Fases 1–5)
-  - Done when: estudo com trade-offs e alternativas entregue ao DEV
-    (persistir em `doc/` só se o DEV pedir), cobrindo explicitamente a
-    pergunta "Qdrant vs implementação local separada" (Context Brief §17.6)
-    — seleção fica para TASK-038.
+  - Contexto: busca ativa é somente textual + filtros determinísticos.
+    Candidatos: índice invertido local, BM25 e outras implementações
+    textuais locais sem modelos de IA. PROIBIDO introduzir SQL/FTS5 só para
+    full-text search. Qdrant, sparse/dense vectors, embeddings e fusão
+    híbrida estão fora do escopo desde 2026-12-11.
+  - Depends on: None (paralela às Fases 1–4)
+  - Done when: estudo com trade-offs e alternativas textuais locais entregue
+    ao DEV (persistir em `doc/` só se o DEV pedir), sem escolher algoritmo
+    por conta própria; BM25 permanece candidato não aprovado e a seleção da
+    implementação fica para TASK-038.
 
-- [ ] [A][MEDIUM] (AGENT) TASK-040 — Fase 7: Experimentos de ranking
-  (campos ausentes, calibração de score, fusão léxica+semântica)
+- [ ] [A][MEDIUM] (AGENT) TASK-040 — Fase 6: Experimentos de ranking
+  textual (campos ausentes, ordenação e calibração de score)
   - Learning Value: LOW · Agent Suitability: PREFERRED (experiments)
-  - Contexto: §14.4 exige validação experimental de tratamento de campos
-    ausentes e calibração; §15.3 avalia RRF como candidato. NÃO decidir a
-    política aqui — só produzir evidência.
-  - Depends on: TASK-036, TASK-039
-  - Done when: experimentos executados em datasets de teste representativos
-    com resultado comparável por estratégia (incl. RRF vs alternativas e
-    cenários com campos ausentes) entregues ao DEV; método documentado.
-  - Status: não iniciada; bloqueada por TASK-036 pendente e TASK-039 ainda
-    não implementada (depende da aprovação de implementação da TASK-038 após
-    o estudo). TASK-037 foi excluída pelo DEV; nenhum experimento desta task
-    foi executado.
+  - Contexto: produzir evidência para a política textual de TASK-041 após a
+    implementação aprovada em TASK-039. NÃO decidir algoritmo nem política
+    aqui. Não há fusão léxica+semântica, RRF híbrido, embeddings ou vetores.
+  - Depends on: TASK-039
+  - Done when: experimentos executados em datasets representativos comparam
+    ordenação textual, tratamento de campos ausentes e calibração de score;
+    resultados e método são entregues ao DEV, sem promover candidato a
+    decisão aprovada.
+  - Status: não iniciada; aguarda TASK-039, que depende da aprovação da
+    implementação após TASK-037/TASK-038.
 
 - [x] [A][MEDIUM] (AGENT) TASK-050 — Embeddings: diagnosticar requisitos do
   backend ONNX do sentence-transformers (research)
@@ -199,6 +220,8 @@
     solução. Wheels cp314-win existem; backend torch é suportado/default e
     está instalado. A alternativa `optimum==1.9.1` não teve compatibilidade
     de API validada. Relatório entregue; nenhuma dependência/arquivo alterado.
+  - Encerramento de escopo (2026-12-11): diagnóstico histórico; backend de
+    embeddings não é mais requisito nem trabalho ativo do Moka.
 
 - [x] [A][MEDIUM] (AGENT) TASK-052 — Embeddings: executar a decisão da
   TASK-051 e validar o smoke test
@@ -215,8 +238,10 @@
     tests/TestEmblading.py`: passed, exit 0, embedding impresso; `git diff
     --check`: passed. Somente `tests/TestEmblading.py` alterado; sem
     stage/commit.
+  - Encerramento de escopo (2026-12-11): smoke test histórico concluído; não
+    evidencia implementação de busca nem permanece como trabalho ativo.
 
-- [ ] [A][MEDIUM] (AGENT) TASK-057 — (RESEARCH) Viabilidade de entrada
+- [x] [A][MEDIUM] (AGENT) TASK-057 — (RESEARCH) Viabilidade de entrada
   vetorial nativa em LLM: retrieval embedding × model-input embedding
   - Learning Value: MEDIUM · Agent Suitability: PREFERRED (research-only)
   - Contexto: pergunta surgida em discussão técnica (2026-12-10): tasks do
@@ -243,8 +268,23 @@
     compatibilidade (backend × suporte a entrada contínua × restrições ×
     evidência × confidence), respostas explícitas às sete alíneas e lista
     de UNKNOWNs com motivo; nenhuma mutação fora do relatório.
+  - Concluída (2026-12-11, main agent; research-agent ficou sem permissão de
+    escrita e devolveu a evidência, verificada depois em fonte primária):
+    relatório em `doc/research/moka-model-input-adapter-research.md`.
+    vLLM aceita `prompt_embeds` base64 `(num_tokens, hidden_size)` com
+    `--enable-prompt-embeds`; SGLang aceita `input_embeds` (evidência
+    herdada). `@opencode/plugin@2.5.1` expõe `AISDKHooks.language` com
+    `language?: LanguageModelV3`; o lock local fixa `@opencode-ai/plugin@1.18.3`
+    sem `node_modules` → resolução do runtime UNKNOWN. Como o shape é por
+    posição, entrada vetorial ocupa posições proporcionais ao conteúdo:
+    NÃO comprime tokens. TGI, `llama-server` HTTP e providers hospedados
+    permanecem UNKNOWN; nenhuma medição de custo/latência foi executada.
+    Nenhum código ou dependência alterado.
+  - Encerramento de escopo (2026-12-11): pesquisa concluída e preservada
+    apenas como histórico. Em TASK-058 o DEV decidiu não seguir com adapters;
+    suas perguntas UNKNOWN não são decisões abertas do Moka.
 
-- [ ] [A][HIGH] (AGENT) TASK-059 — (DOCUMENTATION)(MIGRATION) Centralizar
+- [x] [A][HIGH] (AGENT) TASK-059 — (DOCUMENTATION)(MIGRATION) Centralizar
   as especificações em `.agents/specs/`
   - Learning Value: LOW · Agent Suitability: PREFERRED (documentation move)
   - Contexto: DECISÃO DO DEV (2026-12-10): `.agents/specs/` passa a ser o
@@ -264,12 +304,24 @@
     decisões, modificar código-fonte, criar estrutura documental paralela.
   - Done when: `.agents/specs/GENERAL_SPECIFICATION.md` existe com conteúdo
     preservado; `doc/` contém apenas documentos não-especificação; busca
-    por `doc/GENERAL_SPECIFICATION` retorna zero ocorrências em arquivos
-    normativos/operativos (specs, README, TODO, state.json); `git status`
-    sem remoções inesperadas.
-  - Em execução (2026-12-10): `specification-engineer` nesta sessão.
+    por `doc/GENERAL_SPECIFICATION` retorna zero ocorrências em referências
+    normativas/operativas (specs, README, TODO, state.json), EXCETO as
+    citações históricas intencionais — nota de relocação e INC-07 na spec de
+    produto, a descrição desta migração neste TODO e os snapshots em
+    `.agents/protocol/**` e `.agents/reviews/**`; `git status` sem remoções
+    inesperadas.
+  - Concluída (2026-12-11): `git mv` preservou o histórico (rename
+    `RM doc/GENERAL_SPECIFICATION.md -> .agents/specs/...`); 47 referências
+    ao caminho antigo corrigidas em `moka-architecture.md` mais 8 code-spans
+    `doc/...`; `README.md` e `.agents/state.json` atualizados pelo main
+    agent depois que os subagentes atingiram o limite de uso; `doc/` contém
+    apenas `audits/` e `research/`. Nenhuma decisão arquitetural alterada.
+    O DEV integrou esse trabalho nos commits `59a6749` e `03549d2`, que
+    também trouxeram de `origin/dev` o commit paralelo `1fd9b6e`
+    (`docs(spec): record model-input adapter exploration`); merge auditado,
+    sem marcadores de conflito.
 
-- [ ] [A][MEDIUM] (AGENT) TASK-060 — (DOCUMENTATION) Registrar nas specs o
+- [x] [A][MEDIUM] (AGENT) TASK-060 — (DOCUMENTATION) Registrar nas specs o
   conhecimento de embeddings de recuperação × entrada de modelo
   - Learning Value: LOW · Agent Suitability: PREFERRED (documentation)
   - Contexto: persistir, nas especificações canônicas, a distinção
@@ -291,6 +343,19 @@
     igual, sem daemon obrigatório) e a decisão aberta correspondente;
     propostas permanecem marcadas como não aprovadas; nenhuma decisão
     existente alterada.
+  - Concluída (2026-12-11): spec de produto §13.4 ("Retrieval embeddings and
+    downstream model-input adaptation") + OD-25 (`Proposed, not approved`;
+    `None of the current phases`); contrato `moka-architecture.md` §14
+    (Revision 4: §14.1 distinção, §14.2 quatro camadas, §14.3 proposta de
+    adapter com contrato source/target/adapter e backends verificados,
+    §14.4 fronteira Python×TypeScript, §14.5 custo/tokens, §14.6 OpenCode,
+    §14.7 restrições, §14.8 modelo operacional, §14.9 Q18). §14 revisado
+    após TASK-057 para substituir o UNVERIFIED genérico pelos fatos
+    verificados. C1-C11, Q1-Q17, OD-01..OD-24 e AC-01..AC-22 intactos;
+    nenhum AC criado; nenhum código alterado.
+  - Encerramento de escopo (2026-12-11): este registro foi superseded pela
+    decisão do DEV que removeu toda a infraestrutura vetorial. Permanece
+    como evidência histórica, não como requisito ou direção de implementação.
 
 ---
 
@@ -451,85 +516,36 @@
   - Depends on: TASK-027 (decisão de formato), TASK-014
   - Done when: contratos de indexação definidos (fronteira Services ↔
     Infrastructure, §4.4); SHA-256 distingue mudança de conteúdo pesquisável
-    (title/description/requirements) de mudança só de metadata (§12.4);
-    mudança de metadata NÃO dispara regeneração de embeddings; testes
-    passam.
+    (title/description/requirements) de mudança só de metadata; mudança de
+    metadata atualiza somente a entrada de metadata e NÃO recompõe a
+    representação textual; mudança textual dispara tentativa imediata de
+    atualização do índice; testes passam. Nenhum índice vetorial é criado.
 
 - [ ] [S][HIGH] (SHARED) TASK-029 — Fase 4: Implementar índice de metadata,
   reconstrução manual e validação de consistência
   - Split: DEV aprova formato operacional; AGENT implementa + testes.
   - Depends on: TASK-028, TASK-016
+  - Gate arquitetural preservado: TASK-027 (manifest agregado por projeto)
+    conflita com C8 (metadata de indexação dentro do JSON de cada task).
+    Esta revisão NÃO resolve o conflito; não implementar esse formato até
+    reconciliação explícita do DEV. O índice textual derivado é separado da
+    metadata de sincronização e não usa vetores.
   - Done when: índice de metadata derivado é reconstruível 100% dos
     documentos JSON autoritativos; `index status` e `index rebuild`
     (escopo de serviço) funcionam — apenas MANUAL, sem rebuild automático
     (§16.3, §23.18); consistência índice×JSON validada e drift reportado;
     dados derivados nunca viram fonte autoritativa; testes passam.
 
-- [ ] [S][HIGH] (SHARED) TASK-033 — Fase 5: Implementar provider de
-  embeddings Sentence Transformers
-  - Split: DEV aprova contrato; AGENT implementa + testes.
-  - Depends on: TASK-031 (decisão de modelo), TASK-009
-  - Done when: embeddings gerados localmente em CPU via Sentence
-    Transformers com modelo aprovado; config global com override por
-    projeto (provider, model id, revision, dims, distância, normalização,
-    embedding schema version — §14.2); embeddings separados para
-    title/description/requirements (§14.3); sem API remota, sem
-    fine-tuning; testes do provider passam.
-
-- [ ] [S][HIGH] (SHARED) TASK-034 — Fase 5: Implementar integração Qdrant
-  (named vectors e filtros)
-  - Split: DEV aprova contrato do adapter; AGENT implementa + testes de
-    integração.
-  - Depends on: TASK-031, TASK-032 (decisão de modo), TASK-033, TASK-028
-  - Done when: um Point por task com named vectors `title`,
-    `description`, `requirements`; payload mínimo (task_id, project_id,
-    metadata de indexação — sem duplicar documento completo, §13.2);
-    filtro por projeto impede vazamento entre projetos (§13.3); contrato
-    Storage/VectorStore independente do modo de execução (§13.4); testes
-    de integração Qdrant passam.
-
-- [ ] [S][HIGH] (SHARED) TASK-035 — Fase 5: Implementar pipeline de
-  ingestão vetorial com validação
-  - Split: DEV aprova regras de validação; AGENT implementa + testes.
-  - Depends on: TASK-034, TASK-017, TASK-016
-  - Done when: os 10 itens de validação §12.2 executam ANTES do Qdrant
-    (UUID, identidade do projeto, campos pesquisáveis, nomes/dimensões de
-    vetores, valores numéricos finos, identidade do modelo, tipos de
-    payload, metadata obrigatória); persistência JSON ANTES de indexar
-    (§12.3); falha de embedding/Qdrant preserva JSON, reporta falha e
-    marca estado de indexação — nunca sync completo silencioso (§16.2);
-    testes dos cenários 9–10 (§21) passam.
-
-- [ ] [S][MEDIUM] (SHARED) TASK-036 — Fase 5: Implementar núcleo de
-  busca vetorial (scores por campo + filtros)
-  - Split: DEV aprova apresentação de relevância; AGENT implementa + testes.
-  - Contexto: agregação com pesos fixos 50/30/20 e política de campos
-    ausentes/calibração ficam para TASK-041/TASK-042 — decisões abertas
-    (§24) não podem ser inventadas aqui.
-  - Depends on: TASK-034
-  - Done when: busca retorna identificadores de task + scores por campo
-    com filtros de metadata; raw de embeddings nunca é exposto (§17.3);
-    busca por projeto isolada; testes de recuperação passam.
-
-- [ ] [S][HIGH] (SHARED) TASK-039 — Fase 6: Implementar busca léxica
-  independente
-  - Split: DEV aprova integração; AGENT implementa + testes de qualidade.
+- [ ] [S][HIGH] (SHARED) TASK-039 — Fase 6: Implementar busca textual
+  e filtros determinísticos
+  - Split: DEV aprova algoritmo/integração; AGENT implementa + testes de
+    qualidade.
   - Depends on: TASK-038 (decisão de implementação aprovada)
-  - Done when: busca léxica funciona INDEPENDENTEMENTE da vetorial (§15);
-    implementação exatamente a aprovada em TASK-038 (nada de SQL/FTS5);
+  - Done when: busca textual funciona de forma independente e se combina
+    com filtros de metadata por regras explícitas; implementação exatamente
+    a aprovada em TASK-038 (nada de SQL/FTS5, embeddings ou vector store);
     testes de qualidade de recuperação executados e passando; mecanismo
-    permanece separado e substituível.
-
-- [ ] [S][HIGH] (SHARED) TASK-042 — Fase 7: Implementar agregação
-  léxica+semântica e roteamento adaptativo determinístico
-  - Split: DEV aprova política final; AGENT implementa + testes.
-  - Depends on: TASK-041 (decisão de política), TASK-036, TASK-039
-  - Done when: fusão híbrida implementa exatamente a estratégia aprovada
-    (ex.: RRF se aprovado) com pesos de campo fixos 50/30/20; tratamento
-    de campos ausentes conforme política aprovada; roteamento adaptativo
-    determinístico e inspecionável, SEM LLM (§15.4); comparação de
-    qualidade léxica vs semântica vs híbrida em datasets registrada;
-    testes passam.
+    permanece separado e substituível atrás do único port público de busca.
 
 - [ ] [S][MEDIUM] (SHARED) TASK-044 — Fase 8: Completar comandos do CLI
   - Split: DEV revisa/aprova sintaxe final; AGENT implementa + testes E2E.
@@ -537,10 +553,11 @@
     (add/create/list/show/search/update/claim/release/complete), `index`
     (status/rebuild); sintaxe final sujeita a refinamento com o DEV.
   - Depends on: TASK-002 (framework de CLI), TASK-022, TASK-026, TASK-029,
-    TASK-042
+    TASK-039
   - Done when: todos os comandos §19 funcionam; apresentação completa e
-    resumida disponível (§17.2); `index rebuild` é manual; nenhuma
-    operação exige daemon ou LLM; sem arrays brutos de embedding na saída;
+    resumida disponível (§17.2); busca textual e filtros usam o mesmo
+    serviço do MCP; `index rebuild` é manual; nenhuma operação exige daemon
+    ou LLM; estruturas internas de índice não aparecem na saída comum;
     revisão de sintaxe pelo DEV registrada; testes E2E de CLI (§21)
     passam.
 
@@ -549,7 +566,7 @@
   - Split: DEV aprova contratos das tools; AGENT implementa + testes de
     integração MCP.
   - Depends on: TASK-043 (decisão de schemas), TASK-022, TASK-026,
-    TASK-042
+    TASK-039
   - Done when: servidor usa o MCP Python SDK oficial e expõe os serviços
     SEM duplicar regras de negócio (§18); tools aprovadas implementadas;
     identificação best-effort do client (nome+versão, fallback seguro,
@@ -562,10 +579,10 @@
     executa cenários E2E e reporta evidência.
   - Depends on: TASK-044, TASK-045
   - Done when: cenários E2E §21 completos passam (descoberta, criação sem
-    AI, claim exclusivo, recuperação de lease expirado, busca
-    léxica/semântica/híbrida nos dois interfaces, reconstrução manual de
-    índice); compatibilidade com OpenCode e Codex validada com evidência
-    documentada; nenhuma regra §23 quebrada.
+    AI, claim exclusivo, recuperação de lease expirado, busca textual,
+    filtros determinísticos e consulta combinada nas duas interfaces,
+    reconstrução manual de índice derivado); compatibilidade com OpenCode
+    e Codex validada com evidência documentada; nenhuma regra §23 quebrada.
 
 - [x] [S][MEDIUM] (SHARED) TASK-049 — Workspace: validação da experiência
   Python no editor
@@ -636,9 +653,10 @@
   - Contexto: spec `.agents/specs/moka-architecture.md` §4.1 (C1 Runtime
     coordena a sequência completa), §4.3 (C3 toda operação com projeto-alvo
     explícito, sem active-project implícito), §10.2 (FC-01 adapters só
-    traduzem; FC-03 projeto-alvo explícito), §13.5 (Operation = intenção
-    de alto nível; Action = trabalho limitado; Runtime ≠ OperationScheduler;
-    Protocol só em fronteira real; contracts near consumers, exceto Core),
+    traduzem; FC-03 projeto-alvo explícito), §13.5 (hierarquia histórica
+    original: Operation = intenção de alto nível; Action = trabalho
+    limitado; Runtime ≠ OperationScheduler; Protocol só em fronteira real;
+    contracts near consumers, exceto Core),
     §13.9 (detailed folder map e contratos públicos exigem aprovação DEV;
     nenhuma escrita antes de TASK-056).
   - Escopo candidato (válido somente após TASK-056): arquivos de
@@ -674,6 +692,12 @@
     31 testes passed, exit 0. `git --no-pager diff --check`: passed,
     exit 0. Fast Verify: PASS, sem findings. Q12 não foi decidida e
     nenhuma superfície de write-coordination foi criada.
+  - Superseção documental (2026-12-11): a decisão nova inverte a hierarquia
+    conceitual — Operation = primitiva baixa; Action = caso de uso alto que
+    compõe Operations — e rejeita TypeVar genérico para `project_target`
+    quando `domain.models.Project` já existe. O código criado em 2026-12-08
+    reflete a semântica anterior e está registrado como divergência nas
+    specs; NENHUM arquivo foi alterado nesta revisão documental.
 
 ---
 
@@ -698,14 +722,16 @@
   - Done when: schema completo aprovado pelo DEV e registrado; desbloqueia
     TASK-009, TASK-010, TASK-014, TASK-015, TASK-021, TASK-024.
 
-- [ ] [H][BLOCKED][ADIADO] (DEV) TASK-041 — Fase 7: Aprovar política de
-  ranking (campos ausentes, calibração de score, método de fusão)
+- [ ] [H][BLOCKED][ADIADO] (DEV) TASK-041 — Fase 6: Aprovar política de
+  ranking textual (campos ausentes, ordenação e calibração de score)
   - Priority: MEDIUM
-  - Contexto: DEV decidiu "decidir na Fase 7" (2026-12-02). Evidência vem
-    de TASK-040.
-  - Depends on: TASK-040 (experimentos entregues)
-  - Done when: política de campos ausentes, calibração e método de fusão
-    aprovados pelo DEV com base na evidência; desbloqueia TASK-042.
+  - Contexto: decisão permanece com o DEV e depende da evidência de
+    TASK-040. Escopo reduzido em 2026-12-11: não existe método de fusão
+    híbrida, pesos vetoriais ou agregação semântica a aprovar.
+  - Depends on: TASK-040 (experimentos textuais entregues)
+  - Done when: política textual de campos ausentes, ordenação e calibração
+    é aprovada pelo DEV com base na evidência; nenhum algoritmo é escolhido
+    implicitamente por esta decisão de apresentação/ranking.
 
 - [ ] [H][BLOCKED][ADIADO] (DEV) TASK-043 — Fase 8: Aprovar schemas/contratos
   exatos das tools MCP
@@ -728,21 +754,61 @@
   - Done when: DEV registra a escolha; desbloqueia qualquer superfície de
     write-coordination no contrato do Scheduler (continuação de TASK-053).
 
-- [ ] [H][BLOCKED][HIGH] (DEV) (DECISION) TASK-058 — Decidir se a iniciativa
-  de adapter de entrada de modelo existe no Moka
-  - Learning Value: HIGH · Agent Suitability: SUPPORT_ONLY (evidência de
-    TASK-057)
-  - Contexto: decisão posterior ao relatório de TASK-057. Precisa cobrir:
-    existência da capacidade; ownership; backends suportados; modelos
-    suportados; contrato source/target (source: provider, modelo, revisão,
-    dimensão, normalização, schema; target: modelo, revisão, família,
-    backend, dimensão, formato de tensor, semântica de sequência,
-    metadados auxiliares); transporte; comportamento de fallback;
-    requisitos de compatibilidade; metodologia de medição de custo.
-    NUNCA pode ser marcada como aprovada por agente.
-  - Depends on: TASK-057 (relatório de viabilidade)
-  - Done when: DEV registra a decisão com justificativa cobrindo todos os
-    itens acima; desbloqueia qualquer implementação de adapter.
+---
+
+## Closed / Out of scope
+
+> **Decisão do DEV (2026-12-11):** toda a direção de embeddings, Qdrant,
+> vetores, busca semântica/híbrida e model-input adapters foi retirada do
+> escopo. Os registros abaixo preservam IDs e estado real; `CANCELLED`
+> significa fechamento administrativo, **não** implementação concluída.
+> As antigas Fases 5 e 7 não têm trabalho ativo e seus números não são
+> reutilizados.
+
+- [x] [S][HIGH] (CANCELLED — OUT OF SCOPE) TASK-033 — Provider de
+  embeddings Sentence Transformers
+  - Estado real: não iniciada; nenhum provider de produto implementado.
+  - Encerramento: dependia de TASK-031/TASK-009; modelo, configuração de
+    embeddings e named vectors deixaram de ser requisitos. Não retomar sem
+    nova decisão explícita do DEV.
+
+- [x] [S][HIGH] (CANCELLED — OUT OF SCOPE) TASK-034 — Integração Qdrant
+  (named vectors e filtros)
+  - Estado real: não iniciada; nenhuma integração Qdrant implementada.
+  - Encerramento: dependia de TASK-031/TASK-032/TASK-033/TASK-028. C4,
+    OD-06 e Q3 estão fechados; não existe modo Qdrant a escolher.
+
+- [x] [S][HIGH] (CANCELLED — OUT OF SCOPE) TASK-035 — Pipeline de ingestão
+  vetorial com validação
+  - Estado real: não iniciada; nenhum pipeline vetorial implementado.
+  - Encerramento: dependia de TASK-034/TASK-017/TASK-016. A validação de
+    documentos e a atualização de índices derivados textuais/metadata
+    permanecem em TASK-016/017/028/029, sem vetores.
+
+- [x] [S][MEDIUM] (CANCELLED — OUT OF SCOPE) TASK-036 — Núcleo de busca
+  vetorial (scores por campo + filtros)
+  - Estado real: não iniciada; nenhuma busca vetorial implementada.
+  - Encerramento: dependia de TASK-034. Busca textual e filtros continuam
+    em TASK-037/038/039; pesos 50/30/20 e apresentação de scores vetoriais
+    foram removidos do escopo.
+
+- [x] [S][HIGH] (CANCELLED — OUT OF SCOPE) TASK-042 — Agregação
+  léxica+semântica e roteamento adaptativo
+  - Estado real: não iniciada; nenhuma fusão híbrida implementada.
+  - Encerramento: dependia de TASK-041/TASK-036/TASK-039. Não há segunda
+    modalidade a combinar nem RRF híbrido a aprovar. O único port público
+    de busca permanece, agora somente textual + filtros; CLI/MCP passaram a
+    depender de TASK-039.
+
+- [x] [H] (DEV) (DECISION) TASK-058 — Decidir se a iniciativa de adapter
+  de entrada de modelo existe no Moka
+  - Decisão registrada em 2026-12-11: **NÃO seguir com a iniciativa**.
+    Model-input adapters, projectors e injeção vetorial foram rejeitados e
+    removidos do escopo pelo DEV.
+  - Resultado: OD-25 e Q18 fechadas; nenhum backend, modelo, contrato
+    source/target, transporte, fallback ou metodologia de custo precisa ser
+    decidido para essa iniciativa. TASK-057 e seu relatório permanecem
+    apenas como pesquisa histórica encerrada.
 
 ---
 
@@ -753,8 +819,15 @@
   - Decisão 2026-12-08: Action usa contrato executável; Operation usa
     Structural Protocol, podendo ter implementações imutáveis (`frozen
     dataclass`) sem herança obrigatória.
-  - O tipo de `project_target` permanece genérico para não resolver Q7;
-    nenhum modelo de active-project foi introduzido.
+  - O tipo de `project_target` era genérico na decisão original para não
+    resolver Q7; nenhum modelo de active-project foi introduzido.
+  - Superseção delimitada (2026-12-11): a hierarquia passa a ser Operation
+    primitiva baixa (Read/Write/Update/Delete) e Action caso de uso alto
+    que compõe Operations. Como `domain.models.Project` já existe,
+    `project_target` deve usar esse contrato em vez de um TypeVar genérico
+    por conveniência. Action executável e Operation Structural Protocol /
+    imutabilidade opcional permanecem aprovados; Q11 não é reaberta.
+    Composição não garante atomicidade nem elimina races; Q12–Q15 seguem.
   - Desbloqueia: TASK-053.2 e a superfície Operation-dependent de
     TASK-053.3, ambas concluídas sem write-coordination.
 
@@ -796,12 +869,16 @@
   - Decisão: **paraphrase-multilingual-MiniLM-L12-v2** (CPU, local,
     multilingual). Sujeito a validação de dimensão/performace na Fase 5
     antes de fixar definitiva. Registrado 2026-12-02.
-  - Desbloqueia: TASK-033 (aguarda ainda TASK-009).
+  - Encerramento de escopo (2026-12-11): decisão histórica superseded; OD-07
+    está fechada e nenhum modelo de embedding orienta o Moka atual.
+  - Desbloqueava TASK-033, agora CANCELLED — OUT OF SCOPE.
 
 - [x] [H] (DEV) TASK-032 — Fase 5: Modo de execução Qdrant (OD-06)
   - Decisão: **servidor local** (CLI e MCP conectam ao mesmo servidor).
     Registrado 2026-12-02.
-  - Desbloqueia: TASK-034 (aguarda ainda TASK-033 e TASK-028).
+  - Encerramento de escopo (2026-12-11): decisão histórica superseded; C4,
+    OD-06 e Q3 estão fechados e não existe modo Qdrant a implementar.
+  - Desbloqueava TASK-034, agora CANCELLED — OUT OF SCOPE.
 
 - [x] [H] (DEV) TASK-038 — Fase 6: Estudo de busca léxica autorizado (OD-04/05)
   - Decisão: **estudo comparativo autorizado** (TASK-037 pode rodar; aprovação
@@ -840,6 +917,8 @@
     requisitos de `transformers` entre sentence-transformers 6.3.0 e
     optimum-onnx 0.1.0; torch já instalado.
   - Desbloqueia: TASK-052 (backend torch; somente `tests/TestEmblading.py`).
+  - Encerramento de escopo (2026-12-11): decisão histórica sobre um smoke
+    test; não estabelece requisito atual de embeddings nem de busca.
 
 ---
 
@@ -849,15 +928,17 @@
   (§24) é externa ao Moka — escolha do dono fora do sistema; sem task.
 - **Sem tasks de prazo:** roadmap sem datas; ordem dada por dependências.
 - **Regra crítica:** persistência núcleo (Fase 2: TASK-016/017) antecede
-  qualquer busca avançada (Fases 5–7).
+  busca textual (Fase 6). As antigas Fases 5 e 7 foram removidas do escopo.
 - **Paralelismo inicial seguro:** TASK-001, TASK-002, TASK-003, TASK-004,
   TASK-005, TASK-006, TASK-018, TASK-025, TASK-027, TASK-037 e TASK-043
   não têm dependências e podem iniciar em paralelo (escopos distintos).
-- **Bloco workspace/uv (atualizado em 2026-12-07):** TASK-047 → TASK-048 →
-  TASK-049 concluídas; TASK-050 concluída (ONNX incompatível com a resolução
-  atual); TASK-051 revisada pelo DEV para backend torch; TASK-052 em execução.
-  TASK-006 DECIDIDA (mover agora) → TASK-007 liberada, ainda aguardando plano
-  arquivo-a-arquivo e execução cuidadosa sem stagear alterações existentes.
+- **Bloco workspace/uv (histórico):** TASK-047 → TASK-048 → TASK-049
+  concluídas; TASK-050 concluída (ONNX incompatível com a resolução atual);
+  TASK-051 revisada pelo DEV para backend torch; TASK-052 concluída. Essas
+  tasks de embeddings foram encerradas como histórico em 2026-12-11 e não
+  representam trabalho ativo. TASK-006 DECIDIDA (mover agora) → TASK-007
+  liberada, ainda aguardando plano arquivo-a-arquivo e execução cuidadosa
+  sem stagear alterações existentes.
 - **OUT-OF-SCOPE FINDING (registrado, não corrigido):** nome
   `tests/TestEmblading.py` não segue o padrão `test_*.py` do discovery
   configurado no `.vscode/settings.json` (e contém código de módulo
@@ -872,14 +953,27 @@
   (auditorias, relatórios, pesquisa). `.agents/TODO.md` continua sendo
   planejamento operacional; `.agents/state.json`, estado operacional.
   Motivo: eliminar a fragmentação entre `doc/` e `.agents/` (TASK-059).
-- **Nota conceitual (2026-12-10):** `retrieval embedding` (Sentence
-  Transformers + Qdrant; usado para localizar tasks) ≠ `model-input
-  embedding` (entrada de um modelo generativo). Dimensão igual NÃO implica
-  compatibilidade semântica; embedding de recuperação nunca é injetado como
-  entrada neural sem adapter validado para aquele modelo/revisão/backend.
-  JSON estruturado via MCP, serialização textual no prompt, tensor numérico
-  e integração de inferência são quatro camadas diferentes. Ver TASK-057,
-  TASK-058 e TASK-060.
+- **DECISÃO DO DEV (2026-12-11) — remoção do escopo vetorial:** embeddings,
+  Sentence Transformers, Qdrant/VectorStore, named vectors, ingestão
+  vetorial, adapters/projectors, busca semântica e fusão híbrida foram
+  removidos integralmente do escopo ativo. A distinção conceitual registrada
+  em 2026-12-10 (retrieval × model-input embedding) e as tasks TASK-057 /
+  TASK-060 permanecem somente como histórico; TASK-058 decidiu não seguir
+  com adapters. Não há OD-25/Q18 aberta nem implementação futura pendente.
+  O relatório `doc/research/moka-model-input-adapter-research.md` está
+  marcado como pesquisa encerrada e não é dependência da arquitetura.
+- **Escopo de busca preservado:** busca textual e filtros determinísticos
+  sem IA, atrás de um único port público. Algoritmo e formato continuam nas
+  decisões abertas existentes (OD-03/04/05/18; Q2/Q6). BM25 é candidato,
+  não aprovado; SQL/FTS5 continua proibido apenas para full-text search.
+- **Operation/Action (2026-12-11):** Operation = primitiva baixa
+  (Read/Write/Update/Delete) com `project_target` explícito baseado no
+  contrato `domain.models.Project`; Action = caso de uso alto executável
+  que compõe Operations. TASK-054 continua válida quanto a Action
+  executável e Operation Structural Protocol. Composição não garante
+  atomicidade nem ausência de races; lost updates, locking, claims,
+  expected_revision e CLI+MCP continuam nas decisões abertas existentes.
+  Nenhum OperationHandler foi aprovado.
 - **Proveniência de artefatos históricos:** `.agents/protocol/docs/
   codebase-explorer.json`, `.agents/protocol/tasks/temp/moka-arch-reorg.json`
   e `.agents/reviews/config-refactor-audit.json` citam

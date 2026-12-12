@@ -7,8 +7,10 @@
 | **Data** | 2026-12-10 |
 | **Task** | TASK-057 (`.agents/TODO.md`) |
 | **Origem** | Discussão técnica de 2026-12-10 sobre embeddings, MCP e OpenCode |
-| **Status** | Pesquisa parcial. Itens não verificados estão marcados como UNKNOWN com o motivo. |
-| **Autoridade** | Este relatório é evidência. Não aprova nada; decisão é TASK-058 (DEV). |
+| **Status** | **PESQUISA ENCERRADA / FORA DO ESCOPO (2026-12-11).** Relatório histórico parcial; itens não verificados permanecem marcados como UNKNOWN com o motivo. |
+| **Autoridade** | Documento histórico, não requisito nem dependência da arquitetura atual. Em TASK-058 o DEV decidiu **não** seguir com model-input adapters; toda a infraestrutura vetorial foi removida do escopo ativo. |
+
+> **Nota de encerramento (2026-12-11).** O conteúdo abaixo é preservado como evidência da investigação original. Não deve ser usado para orientar implementação, planejamento ou contratos atuais do Moka. As especificações autoritativas em `.agents/specs/` registram a remoção de embeddings, Qdrant, recuperação vetorial e adapters por decisão do DEV.
 
 ## 0. Como ler este relatório
 

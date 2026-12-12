@@ -9,7 +9,9 @@ every document. Moka manages tasks only; the harnesses execute the work,
 and ordinary task registration consumes no LLM tokens.
 
 **Status:** early development. The full specification lives in
-[`doc/GENERAL_SPECIFICATION.md`](doc/GENERAL_SPECIFICATION.md).
+[`.agents/specs/GENERAL_SPECIFICATION.md`](.agents/specs/GENERAL_SPECIFICATION.md),
+and the architecture implementation contract in
+[`.agents/specs/moka-architecture.md`](.agents/specs/moka-architecture.md).
 
 ## Requirements
 

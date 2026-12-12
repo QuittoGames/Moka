@@ -29,6 +29,7 @@ Every major requirement in this document carries exactly one of the following st
 | **[Proposed]** | A reasonable implementation candidate that requires evaluation and approval. | **Never** becomes a requirement without explicit DEV approval. |
 | **[Open]** | Explicitly unresolved. Must remain unresolved until the DEV approves a resolution. | No agent may close it on its own. |
 | **[UNKNOWN]** | Information that could not be verified or has not been specified at all. | Resolved only by inspection, experimentation, or DEV input. |
+| **[Superseded]** | A requirement, definition or criterion that once existed and was removed from active scope by an explicit DEV decision. | Kept only for traceability. It must never guide implementation and must not be reintroduced without a new explicit DEV decision. |
 
 Supporting evidence classification (used mainly in §23):
 
@@ -47,10 +48,12 @@ Supporting evidence classification (used mainly in §23):
 | **Lease** | The temporal validity of a claim; expiry permits recovery. |
 | **Assignee** | The actor responsible for a task (may differ from the current executor). |
 | **claimed_by** | The current executor holding the claim. |
-| **Named vector** | A field-specific vector stored in one Qdrant Point (title, description, requirements). |
-| **Point** | One Qdrant record per task, holding multiple named vectors. |
-| **Persistence-first** | The invariant that authoritative JSON persistence precedes and survives vector indexing. |
-| **Derived index** | Any metadata index, lexical index, vector representation or Qdrant payload reconstructed from authoritative JSON. |
+| **Named vector** | **[Superseded]** A field-specific vector that would be stored in a vector-store record (title, description, requirements). Removed with the vector direction on 2026-12-11. |
+| **Point** | **[Superseded]** A vector-store record holding named vectors. Removed with the vector direction on 2026-12-11. |
+| **Persistence-first** | The invariant that authoritative JSON persistence precedes and survives any update of a derived index. |
+| **Derived index** | Any metadata, textual or ordering index reconstructed from authoritative JSON. Derived indexes are never authoritative. |
+| **Operation** | Low-level primitive over a resource/project (Read, Write, Update, Delete) carrying an explicit project target. Composed by Actions; it does not coordinate services by itself. |
+| **Action** | High-level use case that coordinates several Operations (e.g. CreateTask, UpdateTask, DeleteTask, DuplicateTask, MoveTask). Executable, not atomic by construction — concurrency guarantees remain explicit requirements. |
 | **Harness** | An external development environment / MCP client (OpenCode, Codex, Claude, …). |
 | **Workspace** | The global registry of projects; never duplicates authoritative project data. |
 
@@ -75,13 +78,13 @@ Supporting evidence classification (used mainly in §23):
 
 **[Confirmed]** Moka must remain useful with **zero generative AI**: ordinary task registration and management consume no LLM tokens.
 
-**[Architectural intention]** The system is a single logical application (modular monolith) implemented in Python, using JSON as the authoritative storage format and Qdrant as the vector database for semantic retrieval.
+**[Architectural intention]** The system is a single logical application (modular monolith) implemented in Python, using JSON as the authoritative storage format. Retrieval is deterministic textual search plus metadata filters over derived indexes; no embedding model, vector store or generative model takes part in ordinary operation.
 
 ### 1.3 Current repository state (summary)
 
 **[FACT]** At the time of authoring, the repository is an early skeleton: it contains package metadata, a full GPL-3.0 license text, a one-line README, a .python-version file, an empty-or-unreadable doc/arquiteture.drawio, and four Python files under src/moka/apps/domain/ (one dataclass Project, two enums Tags and Categorys, and a main() stub). Full evidence is recorded in §23.
 
-**[FACT]** No tests/, uv.lock, .agents/, or additional documentation exists in the repository.
+**[FACT]** No tests/, uv.lock, .agents/, or additional documentation exists in the repository. *(Historical authoring snapshot. Current repository state diverges — see the 2026-12-11 note in §23.1: `uv.lock` and `.agents/` now exist, and the package layout changed.)*
 
 ---
 
@@ -98,7 +101,7 @@ Supporting evidence classification (used mainly in §23):
 - difficulty sharing task state across agents;
 - excessive manual effort to register and organize tasks.
 
-**[Confirmed]** The originating idea was a small, independent CLI that manages project tasks and exposes them through a standardized interface, so that an agent can retrieve only the relevant task instead of loading every document in a project. Semantic retrieval was later added as an improvement to task discovery.
+**[Confirmed]** The originating idea was a small, independent CLI that manages project tasks and exposes them through a standardized interface, so that an agent can retrieve only the relevant task instead of loading every document in a project. A retrieval improvement based on local embeddings and a vector store was explored afterwards and **removed from active scope by DEV decision on 2026-12-11** (§3.5, §13); task discovery is now served by deterministic textual search and metadata filters.
 
 ### 2.2 Objectives
 
@@ -111,7 +114,7 @@ Supporting evidence classification (used mainly in §23):
 5. Task assignment.
 6. Execution reservation (claims and leases).
 7. Status management with project-configurable workflows.
-8. Search and retrieval (lexical, semantic, hybrid capability).
+8. Search and retrieval (deterministic textual retrieval and metadata filters).
 9. Basic lifecycle history.
 10. MCP integration.
 11. Local persistent project data.
@@ -125,10 +128,11 @@ Supporting evidence classification (used mainly in §23):
 | Harness independence | **[Confirmed]** | No dependency on OpenCode, Codex, Claude or any specific harness. |
 | Zero-LLM operation | **[Confirmed]** | Creating, modifying and organizing tasks never requires generative AI. |
 | On-demand execution | **[Confirmed]** | No always-running daemon; the runtime initializes when a CLI operation or an MCP connection needs it. |
-| Persistence independence | **[Confirmed]** | Task documents remain valid and accessible when the vector database or embedding model is unavailable; search infrastructure is never the source of truth. |
+| Persistence independence | **[Confirmed]** | Task documents remain valid and accessible when any derived index is unavailable or must be rebuilt; search infrastructure is never the source of truth. |
 | Incremental complexity | **[Confirmed]** | Implement only what the project currently needs; no speculative sophistication. |
-| Replaceable infrastructure | **[Confirmed]** | Infrastructure components (storage, embeddings, vector store) are replaceable behind contracts. |
+| Replaceable infrastructure | **[Confirmed]** | Infrastructure components (storage, derived-index implementations) are replaceable behind contracts. |
 | Recoverable derived indexes | **[Confirmed]** | Derived indexes can be rebuilt from authoritative documents. |
+| No retrieval model dependency | **[Confirmed]** | Ordinary operation requires no embedding model, no vector database and no generative model; this was reaffirmed by DEV decision on 2026-12-11 (§3.5). |
 
 
 ---
@@ -149,8 +153,8 @@ Supporting evidence classification (used mainly in §23):
 - Project-configurable status workflows with validated transitions.
 - JSON authoritative persistence with atomic writes, schema validation, schema versioning and content hashes.
 - JSONL basic lifecycle event history.
-- Lexical search, semantic search, and a hybrid capability.
-- Vector ingestion with explicit validation before Qdrant.
+- Deterministic textual search and metadata filters over derived indexes.
+- Derived-index maintenance with explicit validation before index updates.
 - CLI and MCP interfaces over the same services.
 - Manual index status and reconstruction.
 
@@ -179,7 +183,10 @@ Supporting evidence classification (used mainly in §23):
 - a mandatory daemon or persistent background workers;
 - generative AI for basic task registration;
 - automatic background index reconstruction;
-- mandatory remote AI/embedding services.
+- mandatory remote AI/embedding services;
+- an embedding model, a vector database or a vector index as part of the active architecture (DEV decision, 2026-12-11 — see §3.5).
+
+**[Confirmed]** The vector direction recorded in earlier drafts of this document is **closed and out of scope**. It is retained only as historical record (§13) and must not be implemented, planned or described as future work without a new explicit DEV decision.
 
 **[Confirmed]** .moka/ may be versioned by an **external** Git workflow chosen by the owner; this is external to Moka and must not be implemented by Moka (see OD-20).
 
@@ -194,6 +201,27 @@ Supporting evidence classification (used mainly in §23):
 
 **[Confirmed]** Original copyright notices are preserved; additional contributors receive appropriate recognition. The licensing model is not changed without authorization.
 
+### 3.5 Removed scope — DEV decision of 2026-12-11
+
+**[Superseded]** The following were removed **entirely** from active scope by explicit DEV decision on 2026-12-11. They are recorded here so the removal is traceable, not as pending or future work:
+
+- Sentence Transformers and any embedding model/provider;
+- `EmbeddingService`, embedding providers and embedding configuration (model, revision, dimension, distance, normalization, embedding schema);
+- Qdrant, `VectorStore`, named vectors, vector ingestion and vector `Point` records;
+- embeddings of title, description or requirements, and the fixed field weights that combined them;
+- model-input adapters/projectors and any injection of vectors into generative models;
+- semantic/vector retrieval, hybrid lexical+vector search and the corresponding index synchronization, rebuild and operational requirements.
+
+**[Confirmed]** What was **preserved** by the same decision:
+
+- authoritative JSON, one document per task, JSONL event history, SHA-256 content hashes, atomic writes, schema validation and schema versioning;
+- derived data that is always reconstructible from authoritative JSON;
+- deterministic textual search and metadata filters with no AI involved; the textual algorithm itself remains open (BM25 is **not** approved, §4.6 FR-S4);
+- zero-LLM operation, no generative API or harness requirement, no daemon; Core in Python; CLI and MCP over the same Services/Runtime;
+- Modular Monolith + Layered Architecture + domain-oriented organization.
+
+**[Superseded]** §13 (`embedding configuration`) and §13.4 (`model-input adaptation`) are closed by this decision. The research report `doc/research/moka-model-input-adapter-research.md` remains as **historical, closed research only** and is not a dependency, backlog item or design input of the active specification.
+
 ---
 
 ## 4. Functional requirements
@@ -204,7 +232,7 @@ Each requirement below is a capability statement. Status labels follow §0.1.
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-P1 | Every managed project **may** have its own .moka/ directory containing project.json, tasks/, index/, vectors/, and history/. | **[Confirmed]** |
+| FR-P1 | Every managed project **may** have its own .moka/ directory containing project.json, tasks/, index/, and history/. | **[Confirmed]** |
 | FR-P2 | The project-local .moka/ directory is authoritative; it is never replaced or duplicated by the workspace. | **[Confirmed]** |
 | FR-P3 | A global workspace maintains references to registered projects and can discover, list, resolve locations and provide a global entry point for task management. | **[Confirmed]** |
 | FR-P4 | .moka/ is discovered by searching the current directory and its ancestors, on demand. | **[Confirmed]** |
@@ -265,14 +293,14 @@ Each requirement below is a capability statement. Status labels follow §0.1.
 
 | ID | Requirement | Status |
 |---|---|---|
-| FR-S1 | Lexical and semantic retrieval both exist and remain independently usable. | **[Confirmed]** |
-| FR-S2 | Semantic search uses local embeddings, Qdrant, named vectors, fixed initial field weights and metadata filtering. | **[Architectural intention]** |
-| FR-S3 | Initial fixed field weights are Title 50%, Description 30%, Requirements 20%; adaptive field weighting is not implemented initially. | **[Confirmed]** |
-| FR-S4 | The lexical algorithm and index architecture are undecided; BM25 is a candidate, not approved. | **[Open]** (OD-04/05) |
-| FR-S5 | Hybrid combination of lexical and semantic results is required as an interface; RRF is a candidate strategy. | **[Confirmed]** (capability) / **[Proposed]** (RRF) |
-| FR-S6 | Adaptive search starts with deterministic, inspectable routing rules and never requires an LLM to route. | **[Confirmed]** |
+| FR-S1 | Task retrieval is deterministic textual search over task content plus metadata filters, independently usable and requiring no embedding model or generative AI. | **[Confirmed]** |
+| FR-S2 | Semantic/vector search (local embeddings, vector store, named vectors, field weights) is **removed from scope** by DEV decision 2026-12-11 (§3.5). | **[Superseded]** |
+| FR-S3 | Fixed vector field weights (Title 50%, Description 30%, Requirements 20%) are **removed from scope** with FR-S2. The textual searchable fields remain title, description and requirements. | **[Superseded]** |
+| FR-S4 | The textual retrieval algorithm and index architecture are undecided; BM25 is a candidate, not approved. | **[Open]** (OD-04/05) |
+| FR-S5 | Hybrid lexical+vector combination is **removed from scope** with FR-S2; there is no second retrieval mechanism to fuse. | **[Superseded]** |
+| FR-S6 | Query composition is deterministic and inspectable: textual terms and metadata filters combine by explicit rules and never require an LLM to route or rewrite. | **[Confirmed]** |
 | FR-S7 | Manual index operations (status, rebuild, rebuild --project) exist; no automatic background reconstruction. | **[Confirmed]** |
-| FR-S8 | The derived-index schema and metadata index format are undecided. | **[Open]** (OD-03) |
+| FR-S8 | The derived-index schema (metadata and textual index representation) is undecided. | **[Open]** (OD-03) |
 
 ### 4.7 Interfaces
 
@@ -319,9 +347,9 @@ Each requirement below is a capability statement. Status labels follow §0.1.
 
 **[Confirmed]** A project is identified by a name and a filesystem location and owns a .moka/ directory.
 
-**[Open]** The complete Project JSON schema (project.json) is undecided (OD-02). It must at minimum be capable of holding project-level configuration (categories, tags, states, transitions, embedding overrides), but its exact fields are not settled.
+**[Open]** The complete Project JSON schema (project.json) is undecided (OD-02). It must at minimum be capable of holding project-level configuration (categories, tags, states, transitions), but its exact fields are not settled.
 
-**[FACT]** The repository already contains a dataclass Project(name, path, categorys) (see §23, INC-01/INC-04). It is not the authoritative project schema and must not be treated as such.
+**[FACT]** The repository contains `src/moka/domain/models/Project.py`, a `@dataclass(frozen=True, init=False)` with `name: str` and `path: Path`, plus read-only path properties `moka_path`, `tasks_path`, `config_path` and `history_path`, and a `getTaskById` helper (repository state at 2026-12-11). It is a domain identity object, **not** the authoritative project schema, and must not be treated as one. It no longer carries the legacy `categorys` list described in §23.2 INC-04 (that record is historical).
 
 ### 5.3 Actor and execution references
 
@@ -337,9 +365,9 @@ Each requirement below is a capability statement. Status labels follow §0.1.
 
 ### 5.5 Derived index state
 
-**[Confirmed]** Derived metadata exists to identify records requiring reindexing, keyed to content hashes and model identity.
+**[Confirmed]** Derived state exists to identify records whose derived representation is stale, keyed to content hashes.
 
-**[Open]** The metadata index representation and the index-consistency/recovery metadata are undecided (OD-03, OD-18).
+**[Open]** Where that per-record state lives and how it is represented (OD-03, OD-18) is undecided. It is constrained by the approved decision that per-task indexing metadata belongs to the task's own JSON, not to a separate per-project manifest (architecture contract C8).
 
 ---
 
@@ -385,12 +413,11 @@ The diagram above is illustrative of the default state set, not a mandated trans
     │   ├── project.json
     │   ├── tasks/
     │   ├── index/
-    │   ├── vectors/
     │   └── history/
     ├── src/
     └── README.md
 
-**[Confirmed]** The project directory contains its task data and associated configuration. .moka/ is authoritative.
+**[Confirmed]** The project directory contains its task data and associated configuration. .moka/ is authoritative. `.moka/` contains **no** vector data, no embedding model files and no vector-store directory (§3.5); `index/` holds derived metadata/textual indexes only.
 
 ### 7.2 Global workspace
 
@@ -434,11 +461,13 @@ The diagram above is illustrative of the default state set, not a mandated trans
 4. Validate incoming requests.
 5. Execute application services.
 6. Coordinate JSON persistence.
-7. Trigger indexing when appropriate.
+7. Update derived indexes when appropriate.
 8. Report partial failures.
 9. Close resources cleanly.
 
 **[Confirmed]** The runtime is the central coordinator, **not** the authoritative storage. Actual persistence is implemented through infrastructure adapters. The runtime must not duplicate domain or infrastructure logic.
+
+**[Confirmed]** Application work is expressed as high-level **Actions** (use cases such as create, update, delete, duplicate or move a task) composed of primitive **Operations** (Read, Write, Update, Delete) that carry an explicit project target. Composition does **not** make an Action atomic or free of races: lost-update prevention, atomic writes, conflict detection, cross-process coordination, claim exclusivity and version validation remain explicit requirements (§16). The contracts are recorded in `.agents/specs/moka-architecture.md` §13.5 and §15.3.
 
 ### 8.3 Composition
 
@@ -463,7 +492,9 @@ The diagram above is illustrative of the default state set, not a mandated trans
 
 ### 9.2 Intended directory organization
 
-**[Architectural intention]** The intended structure is:
+**[Superseded — 2026-12-11]** The tree below is retained as the historical authoring record. The **active** directory reference is `.agents/specs/moka-architecture.md` §5.1 (lowercase, and without any embeddings or vector directories), which supersedes this section. The two vector-related lines were removed from the tree to avoid implying active structure; nothing else in the tree is asserted as current.
+
+**[Architectural intention]** The intended structure at authoring time was:
 
     Moka/
     ├── src/
@@ -484,9 +515,7 @@ The diagram above is illustrative of the default state set, not a mandated trans
     │       │   └── Exceptions/
     │       ├── Infrastructure/
     │       │   ├── Storage/JSON/
-    │       │   ├── Indexing/
-    │       │   ├── Vector/Qdrant/
-    │       │   └── Embeddings/SentenceTransformers/
+    │       │   └── Indexing/
     │       ├── Runtime/
     │       │   ├── Bootstrap/
     │       │   ├── ProjectDiscovery/
@@ -501,11 +530,13 @@ The diagram above is illustrative of the default state set, not a mandated trans
     ├── LICENSE
     └── README.md
 
-**[Confirmed]** PascalCase is used for the main architectural directories and their subdirectories. Python module filenames may follow conventional lowercase naming.
+**[Superseded]** The PascalCase statement below belongs to the historical tree; it does not describe the active structure.
+
+**[Superseded]** PascalCase is used for the main architectural directories and their subdirectories. Python module filenames may follow conventional lowercase naming.
 
 **[Confirmed]** Directories are not populated with empty files before their responsibilities exist.
 
-**[Architectural intention]** The exact tree above is the intended organization; the current repository does not yet follow it (§23, INC-01).
+**[Superseded]** The tree above was the intended organization at authoring time; it does not describe the current repository, nor the active reference (`.agents/specs/moka-architecture.md` §5.1, which is lowercase). The current divergence is recorded in §23 (INC-01) as a historical finding.
 
 ### 9.3 Layer responsibilities
 
@@ -514,7 +545,7 @@ The diagram above is illustrative of the default state set, not a mandated trans
 | **Ports** | External interfaces (CLI, MCP). Receive requests and delegate to runtime/services. | **[Confirmed]** |
 | **Services** | Application operations: tasks, projects, search, indexing coordination. | **[Confirmed]** |
 | **Domain** | Core business concepts: entities, models, DTOs, enums, exceptions, contracts. Must not depend on concrete infrastructure. | **[Confirmed]** |
-| **Infrastructure** | Concrete implementations: JSON storage, indexing, Qdrant access, embedding providers. | **[Confirmed]** |
+| **Infrastructure** | Concrete implementations: JSON storage, derived-index implementations, low-level technical I/O. | **[Confirmed]** |
 | **Runtime** | Assembly and execution: discovery, config loading, service initialization, persistence coordination, indexing triggering, error handling, lifecycle. | **[Confirmed]** |
 | **Config** | Application-level and project-level configuration definitions. | **[Confirmed]** |
 
@@ -540,7 +571,7 @@ The diagram above is illustrative of the default state set, not a mandated trans
 
 ### 9.5 Evolution constraint
 
-**[Confirmed]** Rust may replace selected components in the future (prioritizing components with demonstrated performance/resource constraints: vector ingestion, embedding preprocessing, indexing, search ranking, high-frequency data operations). Abstractions must **not** be created solely for a hypothetical Rust migration; stable data formats, explicit contracts and separation of infrastructure implementations are preserved instead.
+**[Confirmed]** Rust may replace selected components in the future (prioritizing components with demonstrated performance/resource constraints: indexing, textual search ranking, high-frequency data operations). Abstractions must **not** be created solely for a hypothetical Rust migration; stable data formats, explicit contracts and separation of infrastructure implementations are preserved instead.
 
 ---
 
@@ -555,13 +586,11 @@ The diagram above is illustrative of the default state set, not a mandated trans
     ├── tasks/
     │   └── <task-uuid>.json
     ├── index/
-    │   └── <derived JSON indexes>
-    ├── vectors/
-    │   └── <Qdrant data>
+    │   └── <derived metadata/textual indexes>
     └── history/
         └── events.jsonl
 
-**[Confirmed]** Each task has an independent document. The exact derived-index schema remains open (OD-03).
+**[Confirmed]** Each task has an independent document. The exact derived-index schema remains open (OD-03). `.moka/` holds no vector data and no vector-store directory (§3.5).
 
 ### 10.2 Storage rules
 
@@ -585,9 +614,10 @@ The diagram above is illustrative of the default state set, not a mandated trans
 **[Confirmed]** The following are **not** authoritative and must be reconstructible from authoritative documents and configuration:
 
 - metadata indexes;
-- lexical search indexes;
-- vector representations;
-- Qdrant payloads.
+- textual search indexes;
+- any ordering/ranking structures derived from task content.
+
+**[Superseded]** Vector representations and vector-store payloads were part of this list until 2026-12-11; they are no longer part of the architecture (§3.5).
 
 ### 10.4 Write order
 
@@ -595,207 +625,140 @@ The diagram above is illustrative of the default state set, not a mandated trans
 
 1. Validate the request.
 2. Atomically persist the JSON document.
-3. Attempt vector indexing.
-4. Update derived indexing metadata.
-5. Report success or degraded indexing.
+3. Update the derived indexes that Moka maintains.
+4. Report success, or degraded index state when step 3 failed.
 
-**[Confirmed]** No distributed-transaction guarantee between JSON and Qdrant may be claimed. If the process fails between steps, the JSON must be preserved and manual recovery allowed.
+**[Confirmed]** No distributed-transaction guarantee between JSON persistence and derived indexes may be claimed. If the process fails between steps, the JSON must be preserved and the stale/failed index state must be detectable and recoverable through the manual index commands. A successful JSON write is never proof that a derived index update also succeeded.
 
 ---
 
-## 11. Vector ingestion and validation
+## 11. Derived index maintenance and validation
 
-### 11.1 Dedicated ingestion boundary
+**[Superseded — 2026-12-11]** This section previously specified vector ingestion between JSON documents and Qdrant (§11.1–§11.5). Vector ingestion, Qdrant and named vectors were removed from active scope by DEV decision on 2026-12-11 (§3.5). The section is retained — with its identifiers — because the responsibilities that remain are the same category of problem: keeping a derived index consistent with authoritative JSON. It no longer describes a vector store.
 
-**[Confirmed]** Moka has a dedicated vector ingestion component between authoritative JSON documents and Qdrant. Qdrant is never the source of truth.
+### 11.1 Derived index boundary
+
+**[Confirmed]** Moka maintains derived indexes over authoritative JSON documents. The derived index is never the source of truth, and no derived-index component may hold authoritative task data.
 
 **[Confirmed]** Its responsibilities include:
 
-- receiving validated task data;
-- selecting searchable content;
-- requesting embedding generation;
-- validating generated vectors;
-- validating metadata payloads;
-- checking collection compatibility;
-- submitting valid records to Qdrant;
-- reporting indexing success or failure.
+- receiving validated task data after JSON persistence;
+- selecting the indexable content (for textual search: title, description, requirements; for metadata: status, priority, category, tags, assignment metadata, project identity);
+- validating the record before it is written to the index;
+- validating the index schema/version it writes against;
+- recording index success, staleness or failure;
+- reporting the outcome to the caller.
 
-### 11.2 Pre-ingestion validation
+### 11.2 Pre-index validation
 
-**[Confirmed]** Before data reaches Qdrant, validate:
+**[Confirmed]** Before a record reaches a derived index, validate:
 
 1. Task UUID.
 2. Project identity.
 3. Required searchable fields.
-4. Vector names.
-5. Vector dimensions.
-6. Numeric vector values.
-7. Finite values.
-8. Model identity and configuration.
-9. Payload field types.
-10. Required index metadata.
+4. Field types of the indexable content.
+5. Index schema/version compatibility.
+6. Content hash used for staleness detection.
+7. Metadata field types and allowed filter values.
+8. Required index metadata.
 
-**[Confirmed]** The application layer owns semantic/business validation; Qdrant enforces its own structural constraints. Database-side validation never replaces application validation.
+**[Confirmed]** The application layer owns business validation; the index implementation enforces its own structural constraints. Index-side validation never replaces application validation.
 
 ### 11.3 Pipeline
 
 **[Confirmed]**
 
-    Incoming Operation
+    Incoming Action / Operation
           |
           v
-    Runtime
+    Runtime coordination
           |
           v
     Domain Validation
           |
           v
-    JSON Persistence
+    Atomic JSON Persistence
           |
           v
-    Embedding Generation
+    Derived Index Update (metadata / textual)
           |
           v
-    Vector Validation
-          |
-          v
-    Qdrant Ingestion
-          |
-          v
-    Index State Update
+    Index State Record
 
-**[Confirmed]** JSON persistence takes priority. If embedding or Qdrant ingestion fails, the original task remains successfully persisted.
+**[Confirmed]** JSON persistence takes priority. If the derived-index update fails, the original task remains successfully persisted and the failure is reported as degraded index state.
 
 ### 11.4 Index consistency
 
-**[Confirmed]** The system maintains enough derived metadata to identify records needing reindexing, using content hashes to detect actual change.
+**[Confirmed]** The system maintains enough derived state to identify records whose index entry is stale, using content hashes to detect actual content change.
 
-**[Confirmed]** Searchable fields are title, description and requirements. Metadata-only changes (status, priority, category, tags, assignment metadata) must **not** regenerate embeddings; they may update the Qdrant payload.
+**[Confirmed]** Searchable content is title, description and requirements. A change to those fields is followed by an immediate textual-index update attempt (C7). Metadata-only changes (status, priority, category, tags, assignment metadata) must **not** require recomputing the textual representation; they update the metadata index entry only.
 
-**[Confirmed]** A failed indexing operation is reported and recoverable via manual reindexing. Synchronization must never be silently claimed as complete.
+**[Confirmed]** A failed index update is reported as stale/degraded and is recoverable only via manual reindexing. The manual-only rule governs recovery from failure; it does not replace the immediate update attempt required after persistence. Synchronization must never be silently claimed as complete.
 
-### 11.5 Qdrant data organization
+**[Open]** The concrete representation of the per-record derived state remains open (OD-03, OD-18) and is constrained by the approved decision that per-task indexing metadata belongs to the task's own JSON (architecture contract C8).
 
-**[Confirmed]** One Point per task, supporting multiple named vectors. Initial named vectors: title, description, requirements.
+### 11.5 Derived index data organization
 
-    {
-      "id": "TASK_UUID",
-      "vector": { "title": [], "description": [], "requirements": [] },
-      "payload": { "task_id": "TASK_UUID", "project_id": "PROJECT_UUID" }
-    }
-
-**[Confirmed]** The vectors above are illustrative placeholders. Full task documents are not duplicated unnecessarily in the Qdrant payload.
+**[Confirmed]** A derived index holds at most one record per task. A record carries the task UUID, the project identity and the metadata needed for filtering.
 
 **[Confirmed]** Project-scoped filtering must not return tasks from another project. Metadata filters cover project, status, priority, category and tags.
 
-**[Architectural intention]** Begin with local execution, choosing between a persistent local client and a local Qdrant server, accounting for simultaneous CLI and MCP access. Independent local-mode clients must not be assumed safe sharing one storage directory. Storage and VectorStore contracts stay independent of the execution mode.
-
-**[Open]** Qdrant local embedded vs. local server = OD-06.
+**[Superseded]** The former §11.5 specified one Qdrant `Point` per task with named vectors `title`, `description` and `requirements`. That organization was removed with the vector direction on 2026-12-11; no field layout of a derived record is settled yet (OD-03).
 
 
 ---
 
 ## 12. Search architecture
 
-### 12.1 Semantic search
+### 12.1 Retrieval scope
 
-**[Architectural intention]** Semantic retrieval uses Sentence Transformers, Qdrant, named vectors, fixed field weights and metadata filtering. It returns task identifiers and relevance information; the original JSON document is retrieved only when required.
+**[Confirmed]** Retrieval is local, deterministic and text-based: it matches query terms against task content (title, description, requirements) and applies metadata filters (project, status, priority, category, tags). It returns task identifiers and metadata; the original JSON document is retrieved only when required.
 
-### 12.2 Lexical search
+**[Superseded]** The former §12.1 specified semantic retrieval through Sentence Transformers, Qdrant, named vectors, fixed field weights and metadata filtering. That mechanism was removed from active scope on 2026-12-11 (§3.5).
 
-**[Confirmed]** A separate lexical retrieval capability is required and must be independently usable.
+### 12.2 Textual retrieval
 
-**[Open]** The algorithm and indexing architecture are open (OD-04). BM25 is a candidate to be studied, not approved (OD-05). Possible approaches include a custom inverted index, BM25 ranking, Qdrant text indexing, Qdrant sparse vectors, or other local retrieval implementations (OD-23). SQL/FTS5 must not be introduced merely to obtain full-text search.
+**[Confirmed]** A textual retrieval capability is required and must be independently usable.
+
+**[Open]** The algorithm and index architecture are open (OD-04). BM25 is a candidate to be studied, not approved (OD-05). The implementation is local and does not require a vector store (OD-23 closed on 2026-12-11). SQL/FTS5 must not be introduced merely to obtain full-text search.
 
 ### 12.3 Hybrid search
 
-**[Confirmed]** An interface must combine lexical and semantic results.
+**[Superseded]** Hybrid combination of textual and vector results was a requirement between 2026-12-05 and 2026-12-11. With the vector mechanism removed, there is no fusion step; `SearchServices` (architecture contract C9) keeps a single public search surface that combines textual matching and metadata filters. No fusion algorithm (e.g. RRF) is approved or planned.
 
-**[Proposed]** Reciprocal Rank Fusion (RRF) is a candidate strategy; final adoption is evaluated against actual task datasets.
+### 12.4 Query composition
 
-### 12.4 Adaptive search
+**[Confirmed]** Query composition is deterministic and inspectable: textual terms and filters combine by explicit, documented rules. No generative LLM may be required to route, rewrite or expand a query.
 
-**[Confirmed]** An adaptive search service may select or combine retrieval mechanisms. Routing starts deterministic and inspectable and must not require a generative LLM.
-
-**[Confirmed]** Adaptive routing must not become an excuse for unnecessary complexity.
+**[Confirmed]** Determinism must not become an excuse for unnecessary complexity: the composition rules stay simple until a real retrieval problem requires more.
 
 ### 12.5 Result presentation
 
 | Interface | Behavior | Status |
 |---|---|---|
-| MCP | Summarized results by default (task ID, title, status, category, relevance score, short contextual description); complete document retrievable separately. | **[Confirmed]** |
+| MCP | Summarized results by default (task ID, title, status, category, short contextual description); complete document retrievable separately. | **[Confirmed]** |
 | CLI | Supports summarized and full detail modes; easy human inspection without AI. | **[Confirmed]** |
-| Any | Raw embedding arrays are never exposed in ordinary responses. | **[Confirmed]** |
+| Any | Internal index structures (index records, postings, scores' internals) are never exposed in ordinary responses; callers receive task identifiers and metadata. | **[Confirmed]** |
 
 ---
 
-## 13. Embedding configuration
+## 13. Embedding configuration — SUPERSEDED AND CLOSED (2026-12-11)
 
-### 13.1 Local execution
+**Status: removed from active scope by DEV decision on 2026-12-11 (§3.5).**
 
-**[Architectural intention]** Use a small pretrained embedding model, initially on CPU. Sentence Transformers is the initial framework.
+**[Superseded]** This section previously specified local embedding execution (Sentence Transformers), model configuration and overrides (provider, model identifier, revision, dimensionality, distance, normalization, embedding schema), named embeddings per field, the fixed weights Title 50% / Description 30% / Requirements 20%, and — in §13.4 — the distinction between retrieval embeddings and model-input embeddings, including the exploratory model-input adapter proposal.
 
-**[Confirmed]** No external embedding APIs are required. No fine-tuning is implemented in the initial version.
+None of that is part of the active specification. There is:
 
-**[Open]** The exact embedding model and revision are undecided; a multilingual E5 model may be evaluated (OD-07).
+- no embedding model, provider or `EmbeddingService` requirement;
+- no embedding configuration, dimension, normalization or schema version;
+- no field weighting and no vector compatibility/reindexing rule;
+- no model-input adapter, projector or inference-integration requirement;
+- no open decision authorizing any of the above. OD-25 is **Closed — out of scope** (§21).
 
-### 13.2 Model configuration
+**[FACT — repository state, outside scope]** The repository still contains `src/moka/infra/embeddings/EmbeddingService.py` (an incomplete Sentence Transformers prototype) and `pyproject.toml` declares `sentence-transformers>=6.3.0`. These are pre-existing facts. This specification does **not** authorize extending them and does **not** authorize removing them; touching that code is a separate DEV decision.
 
-**[Confirmed]** Global model configuration with project-level overrides. Track:
-
-- provider;
-- model identifier;
-- model revision/version;
-- vector dimensionality;
-- distance configuration;
-- normalization settings;
-- embedding schema version.
-
-**[Confirmed]** Incompatible vector spaces are never compared. Changing an incompatible embedding model requires reindexing.
-
-### 13.3 Granularity and weights
-
-**[Confirmed]** Separate named embeddings per title, description and requirements, with a single Point identity per task.
-
-**[Confirmed]** Fixed initial weights:
-
-| Search field | Weight |
-|---|---:|
-| Title | 50% |
-| Description | 30% |
-| Requirements | 20% |
-
-**[Confirmed]** Adaptive field weighting is not implemented initially.
-
-**[Open]** Score normalization/aggregation (OD-08) and missing-field ranking policy (OD-09) require experiments.
-
-### 13.4 Retrieval embeddings and downstream model-input adaptation
-
-**[FACT]** The embeddings configured in §13.1–§13.3 are **retrieval embeddings**: vectors produced locally by Sentence Transformers and used for semantic search, ranking and Qdrant named-vector retrieval (§11, §12). They represent task fields in the retrieval model's vector space; they are not automatically the token embeddings or input representation expected by a generative model, and are never sent to a generative model as text or as a numeric tensor under the current contract.
-
-**[FACT]** The current Moka contract remains retrieval-oriented: the authoritative task is JSON, Qdrant is a derived index, and ordinary CLI/MCP responses do not expose raw embedding arrays (AC-22). The current candidate retrieval model recorded in `.agents/TODO.md` TASK-031 is `paraphrase-multilingual-MiniLM-L12-v2`; it remains subject to the validation recorded in that task and is not a universal model-input format.
-
-**[FACT]** A **model-input embedding** — a representation compatible with the input of a specific generative model — is a different artifact from a retrieval embedding and is not interchangeable with it. Equal dimensionality does **not** imply semantic compatibility: a 384-dimensional retrieval embedding cannot be inserted into a model that accepts 384-dimensional input and be treated as functional. A projection, normalization or reshape is not semantically valid by itself. Any learned projection or adapter must be trained or otherwise aligned for the specific source/target pairing and evaluated for task-retrieval fidelity and downstream model behavior.
-
-**[PROPOSAL — exploratory; not an implementation requirement]** A future harness or inference integration may investigate using retrieved task embeddings as continuous/vector inputs to a generative model, instead of serializing every retrieved task into prompt text. This would require a distinct **model-input adapter** and an inference backend that explicitly accepts the target representation (for example, an `inputs_embeds`-like interface or an equivalent native vector-input contract). A normal MCP tool response, even when represented as structured JSON, does not guarantee that a harness will bypass text serialization or place tensors directly into the model's input sequence. This proposal is subject to explicit DEV decision under OD-25 and is not part of the current requirements or phases.
-
-The adapter is a mapping between two explicitly identified spaces:
-
-- **Source space:** Moka retrieval model identifier and revision, vector schema/version, dimension, normalization, field identity (title/description/requirements), and any preprocessing or pooling behavior.
-- **Target space:** exact generative model and revision, model family, inference backend/provider, expected input dimension and tensor layout, sequence semantics, masks/position metadata, and other backend-specific requirements.
-- **Adapter artifact:** adapter identifier/version, compatibility declaration, transformation method, and validation evidence. If the mapping is learned, its training/alignment data and artifact provenance must also be recorded.
-
-**[PROPOSAL]** Adapter compatibility may be defined per exact model/version or per demonstrably compatible model family/backend. The system must not assume that one adapter works for every provider or revision. The compatibility key should include both the source embedding specification and the target model/backend specification; changing either side may invalidate the adapter.
-
-**[ARCHITECTURAL BOUNDARY]** This proposal does not turn Moka into an agent, LLM orchestrator or inference server. Moka Core remains Python, local-first, provider-independent and harness-independent. Retrieval, indexing and source embeddings remain Moka responsibilities. A model-input adapter may live in a separate consumer/harness integration or optional inference bridge. An OpenCode integration may require a TypeScript plugin shim because of the harness extension boundary, but vector retrieval, projection work and model-specific processing need not be reimplemented in JavaScript; a local Python service/process may perform those responsibilities behind an explicit IPC contract.
-
-**[UNKNOWN — requires research]** The previous OpenCode SDK discussion identified a custom language-model integration (including the `LanguageModelV3` / `ctx.aisdk.hook("language")` direction) as a possible extension point. Its exact availability and semantics in the targeted OpenCode V2 version, and whether it can carry a non-text payload all the way to a compatible inference backend, must be verified against the actual SDK and provider implementation. A plugin hook can adapt a request boundary; it cannot add native vector-input support to a backend that does not implement it.
-
-**[FACT]** MCP remains an application/tool interface, not a tensor transport guarantee. Returning an array from `getTasks()` or another MCP tool can still cause the harness to serialize that array into tool-result context. Raw embeddings therefore remain excluded from ordinary MCP responses. Any future vector transfer must define a separate, explicit transport path (potentially local IPC or a backend-specific request channel), payload format, limits and compatibility checks; it must not silently change the standard MCP result contract.
-
-**[UNKNOWN — requires measurement]** Whether such an adapter is feasible for any supported backend, and its effects on token accounting or cost, remain unverified. Native vector input may reduce the amount of task description text placed in a prompt, but does not guarantee fewer billed tokens or lower inference cost. Hosted providers may not expose arbitrary embedding inputs or may meter requests differently; local inference still incurs sequence-length, compute, memory and context-window costs. Any claimed savings must be measured for each supported provider/backend, separately tracking prompt-token count, billable usage, payload bytes, latency and inference cost. No token saving is guaranteed without reproducible measurement.
-
-**[PROPOSAL]** This exploration does not approve adapter training, change the ordinary MCP contract, select an inference provider, add an OpenCode dependency to Moka, or authorize source-code changes. These remain future decisions under OD-25 and the architecture-contract question Q18. See `.agents/specs/moka-architecture.md` §14 for the recorded distinction, proposal and open question.
+**[FACT — historical record]** `doc/research/moka-model-input-adapter-research.md` remains as closed historical research. It is not a dependency, backlog entry, phase or design input.
 
 ---
 
@@ -912,13 +875,13 @@ Incremental enrichment is performed by updating an initially incomplete task.
 | Failed task writes | Report; preserve prior state. |
 | Concurrent modifications | Detect conflict; prevent lost update. |
 | Expired claims | Recoverable via lease expiry. |
-| Failed embedding generation | Preserve JSON; report degraded index state. |
-| Invalid vector dimensionality | Reject before Qdrant ingestion. |
-| Qdrant unavailability | Preserve JSON; report degraded indexing. |
-| Failed vector upserts | Preserve JSON; report; allow manual recovery. |
+| Failed index update | Preserve JSON; report degraded index state. |
+| Invalid index record (schema/version/fields) | Reject before the derived index is written. |
+| Index storage unavailable | Preserve JSON; report degraded indexing. |
+| Interrupted index update | Stale/failed state detectable; manual rebuild recovers it. |
 | Index inconsistency | Detectable and recoverable via manual rebuild. |
 
-**[Confirmed]** Errors are explicit and actionable. Never silently discard original task documents. Never treat a successful JSON write as proof that vector indexing also succeeded.
+**[Confirmed]** Errors are explicit and actionable. Never silently discard original task documents. Never treat a successful JSON write as proof that the derived index update also succeeded.
 
 
 ---
@@ -927,8 +890,8 @@ Incremental enrichment is performed by updating an initially incomplete task.
 
 **[Confirmed]** Invariants:
 
-1. **I-1 — JSON authority.** Authoritative task data exists only in JSON documents; Qdrant and indexes are derived.
-2. **I-2 — Persistence-first.** A persisted task survives any embedding/indexing failure.
+1. **I-1 — JSON authority.** Authoritative task data exists only in JSON documents; derived indexes are never authoritative.
+2. **I-2 — Persistence-first.** A persisted task survives any derived-index failure.
 3. **I-3 — Stable identity.** Task UUIDs are stable across updates.
 4. **I-4 — Hash integrity.** content_hash (SHA-256) reflects authoritative content and drives change detection.
 5. **I-5 — Validated persistence.** Documents are validated against the schema before write.
@@ -948,9 +911,9 @@ Incremental enrichment is performed by updating an initially incomplete task.
 
 **[Confirmed]** Separate categories:
 
-**Unit tests** — domain models, task validation, status transitions, dependency rules, hash computation, search ranking, configuration validation.
+**Unit tests** — domain models, task validation, status transitions, dependency rules, hash computation, textual matching and filter composition, configuration validation.
 
-**Integration tests** — JSON persistence, atomic writes, metadata indexes, embedding providers, Qdrant ingestion, Qdrant retrieval, MCP integration.
+**Integration tests** — JSON persistence, atomic writes, derived-index updates (metadata and textual), index consistency and recovery, MCP integration.
 
 **End-to-end tests** — project discovery, CLI workflows, MCP workflows, task assignment, task claiming, search, manual index reconstruction.
 
@@ -961,21 +924,21 @@ Incremental enrichment is performed by updating an initially incomplete task.
 1. Create a task without AI.
 2. Create a structured task.
 3. Update a task incrementally.
-4. Update searchable content and regenerate embeddings.
-5. Update metadata without regenerating embeddings.
-6. Search semantically.
-7. Search lexically.
-8. Combine both search mechanisms.
-9. Fail embedding generation while preserving JSON.
-10. Fail Qdrant ingestion while preserving JSON.
-11. Recover indexes manually.
-12. Prevent duplicate task claims.
-13. Recover expired claims.
-14. Discover projects automatically.
+4. Update searchable content and verify that an immediate textual-index update is attempted; if it fails, the record is marked stale/degraded for manual recovery.
+5. Update metadata without recomputing the textual representation.
+6. Search textually.
+7. Filter by metadata.
+8. Combine textual terms with filters.
+9. Fail the derived-index update while preserving JSON.
+10. Recover the index manually.
+11. Prevent duplicate task claims.
+12. Recover expired claims.
+13. Discover projects automatically.
+14. Verify that a task remains readable with all derived indexes deleted.
 
 ### 19.3 Tooling
 
-**[Proposed]** pytest is a candidate test framework; Ruff and Pyright are candidate lint/type tools. **[Open]** Final tooling adoption is a candidate decision (OD-24). **[FACT]** The repository currently has no tests/ directory and no configured test/lint tooling (§23, INC-05/INC-06).
+**[Proposed]** pytest is a candidate test framework; Ruff and Pyright are candidate lint/type tools. **[Open]** Final tooling adoption is a candidate decision (OD-24). **[FACT]** The repository now contains a `tests/` directory with unittest-style modules (2026-12-11), but `pyproject.toml` still configures no test/lint/type tooling (§23.1 note, INC-05/INC-06 are historical authoring findings).
 
 ---
 
@@ -988,11 +951,11 @@ Incremental enrichment is performed by updating an initially incomplete task.
 | **1 — Foundation** | Initialize Python project; configure uv; create architectural directories; establish logging/error handling; define bootstrap and runtime initialization; define project discovery; create configuration contracts. |
 | **2 — Domain and Persistence** | Task and Project models; status/priority handling; JSON storage; atomic persistence; basic event history; task validation. |
 | **3 — Task Management** | Quick capture; structured creation; incremental updates; subtasks; dependencies; project workflows; assignment and reservation. |
-| **4 — Indexing Foundation** | Indexing contracts; metadata index format; content hashing; indexing state; manual reconstruction; consistency validation. |
-| **5 — Semantic Retrieval** | Evaluate local embedding models; Sentence Transformers provider; Qdrant integration; named vectors; ingestion validation; fixed-weight vector retrieval. |
-| **6 — Lexical Retrieval** | Study BM25; compare lexical indexing approaches; select with explicit architectural approval; implement independent lexical search; test retrieval quality. |
-| **7 — Hybrid and Adaptive Search** | Hybrid retrieval; evaluate ranking strategies; adaptive routing; compare against test datasets. |
+| **4 — Indexing Foundation** | Indexing contracts; metadata/textual index format; content hashing; indexing state; manual reconstruction; consistency validation. |
+| **6 — Textual Retrieval** | Study BM25; compare textual indexing approaches; select with explicit architectural approval; implement independent textual search; test retrieval quality. |
 | **8 — CLI and MCP** | Complete CLI commands; MCP server and tools; harness identification; task reservation and retrieval integration; validate OpenCode and Codex compatibility. |
+
+**[Superseded — 2026-12-11]** The former **Phase 5 (Semantic Retrieval)** and **Phase 7 (Hybrid and Adaptive Search)** were removed with the vector direction (§3.5). They are listed here — and nowhere renumbered — so the removal is traceable. Phase numbers 5 and 7 are intentionally not reused.
 
 **[Confirmed]** Core persistence must precede advanced retrieval; the exact order may otherwise be adjusted for dependencies.
 
@@ -1011,10 +974,10 @@ Incremental enrichment is performed by updating an initially incomplete task.
 | **OD-03** | Exact task metadata index representation | Open | Phase 4 |
 | **OD-04** | Lexical retrieval algorithm | Open | Phase 6 |
 | **OD-05** | Whether BM25 is the appropriate lexical mechanism | Candidate, not approved | Phase 6 |
-| **OD-06** | Qdrant local embedded execution vs. local server | Requires validation | Phase 5 |
-| **OD-07** | Final embedding model and version | Under evaluation | Phase 5 |
-| **OD-08** | Vector score normalization and aggregation / calibration | Requires experiments | Phase 5/7 |
-| **OD-09** | Handling of missing searchable fields (ranking policy) | Open | Phase 5/7 |
+| **OD-06** | Qdrant local embedded execution vs. local server | **Closed — removed from scope (2026-12-11)**; no Qdrant | — |
+| **OD-07** | Final embedding model and version | **Closed — removed from scope (2026-12-11)** | — |
+| **OD-08** | Vector score normalization and aggregation / calibration | **Closed — removed from scope (2026-12-11)** | — |
+| **OD-09** | Handling of missing searchable fields in textual/metadata ordering | Open | Phase 6 |
 | **OD-10** | Workspace registry (location + schema) | Open | Phase 1/3 |
 | **OD-11** | Safe data-access model when CLI and MCP operate simultaneously | Open | Phase 4/8 |
 | **OD-12** | File locking and concurrent task updates | Open | Phase 2 |
@@ -1028,9 +991,9 @@ Incremental enrichment is performed by updating an initially incomplete task.
 | **OD-20** | Whether .moka/ is tracked by Git | External to Moka (owner decision) | Governance |
 | **OD-21** | Exact workflow schema (states + transition policy format) | Open | Phase 3 |
 | **OD-22** | Organizational groups (brief §6.1) vs. absent from task schema | Open (ambiguity, AMB-01) | Phase 2/3 |
-| **OD-23** | Whether lexical search uses Qdrant or a separate local implementation | Open | Phase 6 |
+| **OD-23** | Whether textual search uses a vector store or a separate local implementation | **Closed — implementation is local, without Qdrant (2026-12-11)**; no retrieval algorithm is chosen here (OD-04/05 remain open) | Phase 6 |
 | **OD-24** | Test/lint/type tooling adoption (pytest/Ruff/Pyright) | Candidate | Phase 1 |
-| **OD-25** | Whether to support optional model-input/vector adapters (retrieval embedding → generative model input), and where their contract and implementation belong (Moka Core, harness integration or inference backend), including source/target compatibility, transport and cost accounting. | Open; exploratory proposal only, not approved; feasibility under research | Embedding configuration, MCP contract, harness integrations; does not block core retrieval/search |
+| **OD-25** | Whether to support optional model-input/vector adapters (retrieval embedding → generative model input), and where their contract and implementation belong. | **Closed — out of scope by DEV decision 2026-12-11.** Not "open", not "future implementation". | Nothing; the initiative is retired |
 
 ### 21.1 Category and tag catalogs
 
@@ -1059,11 +1022,11 @@ Each criterion below is verifiable by inspection, test or behavioral observation
 
 ### 22.1 Persistence and data integrity
 
-- **AC-01** (FR-T5, §10.1, I-1) Creating a task produces one independent JSON document at .moka/tasks/<uuid>.json, and no authoritative task data exists only in an index or in Qdrant.
+- **AC-01** (FR-T5, §10.1, I-1) Creating a task produces one independent JSON document at .moka/tasks/<uuid>.json, and no authoritative task data exists only in a derived index.
 - **AC-02** (§5.1) A persisted task document contains the confirmed schema fields and **does not** contain an Acceptance Criteria field.
 - **AC-03** (§10.2, I-4, I-9) Modifying a task recomputes content_hash (SHA-256) and updates updated_at; the document carries a schema version.
 - **AC-04** (§10.2, I-6) An interrupted or failed write does not leave a partially written authoritative task document (atomic-write test).
-- **AC-05** (I-7) Deleting all derived indexes (and vector data) and rebuilding restores search results without any loss of authoritative task data.
+- **AC-05** (I-7) Deleting all derived indexes and rebuilding restores search results without any loss of authoritative task data.
 - **AC-06** (§18, I-8) No operation creates a second authoritative copy of the same task UUID.
 
 ### 22.2 Task management and lifecycle
@@ -1086,13 +1049,13 @@ Each criterion below is verifiable by inspection, test or behavioral observation
 
 ### 22.4 Indexing and search
 
-- **AC-19** (§11.3, I-2) With embedding generation or Qdrant ingestion forced to fail, the task JSON remains persisted and readable, and the failure is reported as degraded indexing.
-- **AC-20** (§11.4) A metadata-only change (e.g., status, priority, category, tags, assignment) does not regenerate embeddings, while a change to title, description or requirements does.
-- **AC-21** (§12.5) A project-scoped search never returns a task belonging to a different project.
-- **AC-22** (§12.5) Ordinary CLI and MCP responses never include raw embedding arrays.
+- **AC-19** (§11.3, I-2) With the derived-index update forced to fail, the task JSON remains persisted and readable, and the failure is reported as degraded index state. *(Reformulated from the former embedding/Qdrant criterion on 2026-12-11; the behavior is the same invariant without a vector store.)*
+- **AC-20** (§11.4) A metadata-only change (e.g., status, priority, category, tags, assignment) updates the metadata index entry without recomputing the textual representation, while a change to title, description or requirements triggers an immediate textual-index update attempt; a failed attempt leaves a detectable stale/degraded state.
+- **AC-21** (§12.1, §11.5) A project-scoped search never returns a task belonging to a different project.
+- **AC-22** **[Superseded]** Formerly: "ordinary CLI and MCP responses never include raw embedding arrays." With embeddings removed (§3.5) the criterion is replaced by AC-36.
 - **AC-23** (FR-S7) moka index status reports indexing state (including failures) and moka index rebuild reconstructs derived indexes on demand; no automatic background rebuild occurs.
-- **AC-24** (§11.5) Semantic results can be returned from named-vector retrieval with the confirmed initial field weights, and MCP returns summarized results by default while the full document is retrievable separately.
-- **AC-25** (§12.1, §12.2) Lexical and semantic search are each usable independently of the other.
+- **AC-24** **[Superseded]** Formerly: "semantic results can be returned from named-vector retrieval with the confirmed initial field weights." Vector retrieval was removed (§3.5); the result-presentation part is preserved as AC-36.
+- **AC-25** **[Superseded]** Formerly: "lexical and semantic search are each usable independently of the other." There is a single textual mechanism now; the replacement is AC-35.
 
 ### 22.5 Interfaces
 
@@ -1106,6 +1069,15 @@ Each criterion below is verifiable by inspection, test or behavioral observation
 - **AC-30** (§3.3, §10.2) The initial dependency tree contains no relational SQL driver and no FTS5 requirement.
 - **AC-31** (Master §25; §3.4, §22.6) The repository contains the complete official GPL-3.0 text and declares GPL-3.0-or-later; source files use the agreed SPDX notice.
 - **AC-32** (§17) Every handled failure in the §17 table yields an explicit, actionable message; no original task document is silently discarded and no JSON write is reported as proof of successful indexing.
+
+### 22.7 Criteria introduced by the 2026-12-11 revision
+
+The criteria below replace the removed vector criteria. They introduce no new mechanism.
+
+- **AC-33** (§11.2, §17) A derived-index record with an incompatible index schema/version or invalid field types is rejected before it is written, with an explicit error; the task JSON is unaffected.
+- **AC-34** (§11.4) Changing title, description or requirements changes the task's content hash and triggers an immediate textual-index update attempt; a metadata-only change does not recompute the textual representation. If the update fails, the stale/degraded record is refreshed only by an explicit manual rebuild.
+- **AC-35** (FR-S1, FR-S6) Textual matching and metadata filters are each usable alone and can be combined in one query by explicit deterministic rules, with no LLM call and no vector store.
+- **AC-36** (§12.5) MCP returns summarized results by default while the complete document is retrievable separately; CLI supports summarized and full modes; ordinary responses expose task identifiers and metadata, never internal index structures.
 
 
 ---
@@ -1139,6 +1111,10 @@ This section documents what the repository **actually** contains and every diver
 | .gitignore covers Python build artifacts and .venv only. | .gitignore lines 1-10. |
 | doc/arquiteture.drawio could not be read as text (reported 0 lines; no XML/mxfile markers matched). | read and grep against the file. |
 
+**[FACT — repository state 2026-12-11, outside this authoring snapshot]** The repository has since moved to branch `dev`; `uv.lock` now exists; the package under `src/moka/` contains `domain/`, `config/`, `runtime/`, `services/`, `core/`, `infra/`; `.agents/` (`TODO.md`, `state.json`, `specs/`) exists; and `tests/` now contains unittest modules (`test_runtime.py`, `test_registry_service.py`, `test_project.py`, `test_config.py`, plus the pre-existing `TestEmblading.py`), though no test/lint tooling is configured in `pyproject.toml`. These are recorded only for consistency with the current tree; they change no requirement in this document.
+
+**[FACT — 2026-12-11, outside active scope]** The repository now also contains `src/moka/infra/embeddings/EmbeddingService.py` (an incomplete Sentence Transformers prototype that imports `sentence_transformers`), and `pyproject.toml` declares `"sentence-transformers>=6.3.0"` under `dependencies`. Both predate this revision. They are **not** part of the active architecture (§3.5) and this specification neither authorizes extending nor removing them.
+
 ### 23.2 Inconsistencies between repository and specification
 
 | ID | Inconsistency | Evidence | Status / handling |
@@ -1154,7 +1130,7 @@ This section documents what the repository **actually** contains and every diver
 | **INC-09** | pyproject.toml description is the generator placeholder. | pyproject.toml line 4. | **Documented.** Packaging metadata is unpolished; not a functional requirement. |
 | **INC-10** | uv.lock is missing, although Master §3.1 requires maintaining it. | Repo glob. | **Documented.** To be generated when dependencies are first added (Phase 1). |
 | **INC-11** | doc/arquiteture.drawio exists but is a 0-byte empty file — the architecture diagram has no content. | `file` reports "empty"; `ls -la` shows 0 bytes (verified during post-write validation). | **FACT (resolved from UNKNOWN).** The architecture diagram is missing; regenerating it belongs to a documentation task. Do not treat it as authoritative architecture evidence. |
-| **INC-12** | requires-python ">=3.14" may conflict with future torch / sentence-transformers / Qdrant-client compatibility. | pyproject.toml line 9, .python-version line 1 vs. Phase 5 needs. | **UNKNOWN — not decided.** PyTorch and some native dependency wheels historically lag the newest CPython. Validate during Phase 1/5; do not resolve by assumption now. |
+| **INC-12** | requires-python ">=3.14" was flagged as a possible conflict with future torch / sentence-transformers / Qdrant-client compatibility. | pyproject.toml line 9, .python-version line 1 vs. the former Phase 5 needs. | **Closed by scope removal (2026-12-11).** The embedding/vector dependency line was removed from active scope (§3.5); a `sentence-transformers` prototype dependency remains in the repository outside scope and is not a compatibility requirement of this specification. |
 
 ### 23.3 Spec-internal ambiguity (not a repo inconsistency)
 
@@ -1162,12 +1138,12 @@ This section documents what the repository **actually** contains and every diver
 |---|---|---|
 | **AMB-01** | Context Brief §6.1 lists **Groups** as a supported relationship (optional organizational groupings, without necessarily creating execution dependencies), but the Master Specification §7.4 task schema has no group field and §7.1 mentions only subtasks and dependencies. | **Open (OD-22).** Do not add a group field on the basis of the brief alone. The DEV must confirm whether groups are in scope and how they are modeled. |
 | **AMB-02** | get_ready_tasks is named but its definition (status = READY? dependency-satisfied? unclaimed?) is unspecified. | **UNKNOWN.** Definition must be fixed with the MCP tool schema (OD-14). |
-| **AMB-03** | A search relevance score is returned by MCP, but score scale/calibration is Open (OD-08). | **Open.** Result presentation must not hard-code a score scale before OD-08. |
+| **AMB-03** | A search relevance score was described as returned by MCP, but score scale/calibration was Open (OD-08). | **Resolved by the 2026-12-11 revision.** OD-08 is closed with the vector direction; no relevance-score scale is required. Result presentation exposes task identifiers and metadata (AC-36, §12.5), and internal scoring structures are never exposed. |
 
 ### 23.4 What was not verified
 
 - **UNKNOWN** — Whether the working tree was clean at authoring time: git status could not be executed (shell execution was unavailable). .git/logs/HEAD shows only the initial clone.
-- **UNKNOWN** — Compatibility of Python 3.14 with torch / sentence-transformers / qdrant-client (see INC-12).
+- ~~**UNKNOWN** — Compatibility of Python 3.14 with torch / sentence-transformers / qdrant-client (see INC-12).~~ **Closed 2026-12-11** — no embedding/vector dependency is in active scope.
 
 Note: the doc/arquiteture.drawio UNKNOWN was resolved during post-write validation — the file is 0 bytes (see INC-11).
 
@@ -1178,7 +1154,7 @@ Note: the doc/arquiteture.drawio UNKNOWN was resolved during post-write validati
 | Source section | Mirrored in this document |
 |---|---|
 | Master §2 (identity, principles, non-goals) | §1, §2.3, §3 |
-| Master §3 (stack, uv, Rust) | §1.2, §9.5, §13 |
+| Master §3 (stack, uv, Rust) | §1.2, §9.5 |
 | Master §4 (architecture, layers, dependencies) | §9 |
 | Master §5 (runtime) | §8 |
 | Master §6 (project management, workspace, discovery) | §7 |
@@ -1187,9 +1163,9 @@ Note: the doc/arquiteture.drawio UNKNOWN was resolved during post-write validati
 | Master §9 (reservation, lease, concurrency) | §16 |
 | Master §10 (history/events) | §4.5 |
 | Master §11 (persistence) | §10 |
-| Master §12 (ingestion, consistency, atomicity) | §11 |
-| Master §13 (Qdrant, points, filtering, execution mode) | §11.5 |
-| Master §14 (embedding engine, weights) | §13 |
+| Master §12 (ingestion, consistency, atomicity) | §11 — vector ingestion removed 2026-12-11; consistency and atomicity preserved |
+| Master §13 (Qdrant, points, filtering, execution mode) | **[Superseded 2026-12-11]** removed from scope; project/metadata filtering preserved in §11.5, §12 |
+| Master §14 (embedding engine, weights) | **[Superseded 2026-12-11]** §13 is closed; no active equivalent |
 | Master §15 (search) | §12 |
 | Master §16 (indexing behavior, manual recovery) | §11.4, §15.3 |
 | Master §17 (result presentation) | §12.5 |
@@ -1207,13 +1183,16 @@ Note: the doc/arquiteture.drawio UNKNOWN was resolved during post-write validati
 | Brief §18 (expected output structure) | Entire document |
 | Brief §18.2 (delivery rules) | Document header, §23.2 INC-07 |
 
+> **Note on superseded rows (2026-12-11).** Rows marked superseded record where a Master section *was* mirrored. They do not assert that the content remains a requirement.
+
 ---
 
 ## 25. Document status
 
-- **Status:** Consolidated specification v1.1 draft for DEV review (updated 2026-12-10).
+- **Status:** Consolidated specification v1.2 (updated 2026-12-11). Draft for DEV review; v1.1 was the 2026-12-10 state.
 - **Relocation (2026-12-10):** Moved from `doc/GENERAL_SPECIFICATION.md` to `.agents/specs/GENERAL_SPECIFICATION.md` by explicit DEV decision, which makes `.agents/specs/` the central, authoritative specifications location. The document body was preserved on relocation (see the metadata row and relocation note at the top).
-- **Revision note (2026-12-10):** Added §13.4 to distinguish Moka retrieval embeddings from optional downstream model-input adapters, and added OD-25. These are exploratory notes only; they do not authorize adapter implementation, model fine-tuning, raw-vector MCP responses or an OpenCode dependency in Moka.
-- **Scope of this document:** specification and repository analysis only. No source code, pyproject.toml, README.md, or doc/arquiteture.drawio was modified by this documentation update.
+- **Revision note (2026-12-10, historical):** Added §13.4 to distinguish Moka retrieval embeddings from optional downstream model-input adapters, and added OD-25. That content is now closed (§13, OD-25).
+- **Revision 5 (2026-12-11):** Applied the DEV decision that removed Sentence Transformers, embedding services/providers, Qdrant/VectorStore, named vectors, vector ingestion, field embeddings and weights, model-input adapters, semantic/hybrid retrieval and vector index synchronization from active scope. Consequences: §3.5 records what was removed and what was preserved; §11 was repurposed as derived index maintenance and validation (vector ingestion removed); §12 describes deterministic textual retrieval plus metadata filters, with the algorithm still open; §13 is a closed/superseded section; phases 5 and 7 were removed without renumbering; OD-06/07/08/23/25 were closed; AC-19/AC-20 were reformulated and AC-22/AC-24/AC-25 superseded, with AC-33–AC-36 added; INC-12 was closed. The operation semantics that accompany this revision live in `.agents/specs/moka-architecture.md` (§13.5, §15).
+- **Scope of this document:** specification and repository analysis only. No source code, `pyproject.toml`, `README.md`, `.agents/TODO.md`, `.agents/state.json` or `doc/arquiteture.drawio` was modified by this documentation update.
 - **Authority:** This document is a specification artifact. It does not itself approve any **[Open]** or **[Proposed]** item. Architectural and public-contract decisions remain with the DEV.
-- **Next step:** complete TASK-057 research, then DEV review of OD-25/TASK-058 before any model-input adapter work. Existing core retrieval and search work is not blocked.
+- **Next step:** continue the active roadmap for Phases 1–4 and Phase 6 (textual retrieval) through the normal implementation workflow; the textual algorithm/index representation remain open (OD-03, OD-04, OD-05, OD-18). This documentation revision authorizes no code change. No embedding, vector or adapter work is planned.

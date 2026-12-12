@@ -1,12 +1,13 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from moka.config.models.GlobalConfig import GlobalConfig
-from moka.config.models.ProjectConfig import ProjectConfig
-from moka.runtime.MokaAplication import MokaAplication
+from moka.core.runtime.MokaAplication import MokaAplication
+from moka.services.config.ConfigService import ConfigService
 
 
 class MokaAplicationSingletonTests(unittest.TestCase):
@@ -30,11 +31,12 @@ class MokaAplicationSingletonTests(unittest.TestCase):
         created = MokaAplication.initialize(config=GlobalConfig())
         self.assertIs(MokaAplication.getInstance(), created)
 
-    def test_getters_expose_config(self) -> None:
-        config = GlobalConfig()
+    def test_getters_expose_global_config(self) -> None:
+        config = GlobalConfig(data={"theme": "dark"})
         app = MokaAplication.initialize(config=config)
         self.assertIs(app.getConfig(), config)
         self.assertIsNone(app.getProject())
+        self.assertFalse(hasattr(app, "projectConfig"))
 
 
 class MainCompositionRootTests(unittest.TestCase):
@@ -47,19 +49,10 @@ class MainCompositionRootTests(unittest.TestCase):
     def test_main_initializes_singleton_with_global_config(self) -> None:
         from moka.Main import main
 
-        main()
+        with patch.object(ConfigService, "load_global", return_value=GlobalConfig()):
+            main()
         app = MokaAplication.getInstance()
         self.assertIsInstance(app.getConfig(), GlobalConfig)
-
-    def test_attach_project_config(self) -> None:
-        MokaAplication.initialize(config=GlobalConfig())
-        root = Path("/tmp/moka-example")
-        app = MokaAplication.getInstance()
-        app.projectConfig = ProjectConfig.load(root)
-        projectConfig = app.projectConfig
-        assert isinstance(projectConfig, ProjectConfig)
-        self.assertEqual(projectConfig.projectRoot, root)
-        self.assertIsNone(app.getProject())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1460 @@
+{
+  "name": "codebase report",
+  "updated_at": "2026-12-05T16:36:10.462294+00:00",
+  "git": {
+    "branch": "dev",
+    "commit": "8c144e612dd6ec7d6c37ed5d34250afc88e3c3dd63874f02e62b1d1afc4074b1"
+  },
+  "schema_version": "1.0",
+  "language": [
+    {
+      "name": "Python",
+      "version": ">=3.14",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "pyproject.toml:9",
+        ".python-version",
+        ".venv/Scripts/python.exe --version => Python 3.14.3"
+      ]
+    },
+    {
+      "name": "uv",
+      "role": "package manager, lockfile and build backend (uv_build)",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "pyproject.toml:17-19",
+        "uv.lock (tracked; modified in working tree)"
+      ]
+    }
+  ],
+  "architecture": [
+    {
+      "statement": "Intenção documentada: Layered Architecture + organização orientada a domínio + Modular Monolith; um único sistema lógico com portas CLI e MCP sobre os mesmos serviços.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "source": "doc/GENERAL_SPECIFICATION.md:11,449-541,69-76"
+    },
+    {
+      "statement": "Árvore de referência aprovada (lowercase): domain/{models,enums,exceptions}, services/{tasks,projects,search,config}, infra/{persistence,embeddings,indexes,vector/qdrant}, adapters/{cli,mcp}, config/{models,ConfigResolver.py}, runtime/{Runtime.py,ProjectContext.py}, Bootstrap.py, Main.py.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "source": ".agents/specs/moka-architecture.md:296-308"
+    },
+    {
+      "statement": "Estado observado: a árvore existe parcialmente; adapters/cli e adapters/mcp estão vazios, services/projects, services/search, services/tasks e infra/indexes estão vazios ou sem implementação, e Bootstrap.py/core não existem.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/adapters/cli (diretório vazio)",
+        "src/moka/adapters/mcp (diretório vazio)",
+        "src/moka/services/search/SearchEgine.py (0 linhas)",
+        "src/moka/services/tasks/TasksService.py (0 linhas)",
+        "src/moka/services/projects (diretório vazio)",
+        "src/moka/infra/indexes (diretório vazio)",
+        "glob src/moka/**/*.py (nenhum Bootstrap.py ou core/)"
+      ]
+    },
+    {
+      "statement": "Direção de dependência pretendida: adapters → runtime → services → contratos de domínio, com infraestrutura implementando contratos.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "source": "doc/GENERAL_SPECIFICATION.md:519-537"
+    },
+    {
+      "statement": "No código atual, a composição é feita por imports diretos e por um singleton: Main importa ConfigService e MokaAplication; ConfigService importa o resolvedor puro e o adapter de persistência concreto. Não há container de DI nem Bootstrap.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/Main.py:1-7",
+        "src/moka/services/config/ConfigService.py:6-10",
+        "src/moka/runtime/MokaAplication.py:8-21"
+      ]
+    },
+    {
+      "statement": "O runtime mantém apenas GlobalConfig tipado e um Project opcional; não há ProjectContext, ResolvedConfig no estado da aplicação, nem resolução de projeto.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/runtime/MokaAplication.py:9-35",
+        "src/moka/Main.py:5-7"
+      ]
+    }
+  ],
+  "structure": {
+    "src": {
+      "type": "source",
+      "children": {
+        "moka": {
+          "type": "package",
+          "children": {
+            "__init__.py": {
+              "type": "module",
+              "note": "vazio (0 linhas)"
+            },
+            "Main.py": {
+              "type": "entrypoint"
+            },
+            "adapters": {
+              "type": "package",
+              "children": {
+                "cli": {
+                  "type": "empty-package"
+                },
+                "mcp": {
+                  "type": "empty-package"
+                }
+              }
+            },
+            "config": {
+              "type": "package",
+              "children": {
+                "ConfigResolver.py": {
+                  "type": "module"
+                },
+                "models": {
+                  "type": "package",
+                  "children": {
+                    "GlobalConfig.py": {
+                      "type": "model"
+                    },
+                    "ResolvedConfig.py": {
+                      "type": "model"
+                    }
+                  }
+                }
+              }
+            },
+            "domain": {
+              "type": "package",
+              "children": {
+                "enums": {
+                  "type": "package",
+                  "children": {
+                    "Categories.py": {
+                      "type": "enum"
+                    },
+                    "Priority.py": {
+                      "type": "enum"
+                    },
+                    "State.py": {
+                      "type": "enum"
+                    }
+                  }
+                },
+                "exceptions": {
+                  "type": "package",
+                  "children": {
+                    "__init__.py": {
+                      "type": "module"
+                    },
+                    "FileAlreadyExistsError.py": {
+                      "type": "exception"
+                    },
+                    "InvalidPathError.py": {
+                      "type": "exception"
+                    },
+                    "NotAFileError.py": {
+                      "type": "exception"
+                    }
+                  }
+                },
+                "interfaces": {
+                  "type": "package",
+                  "children": {
+                    "Config.py": {
+                      "type": "interface"
+                    }
+                  }
+                },
+                "models": {
+                  "type": "package",
+                  "children": {
+                    "Project.py": {
+                      "type": "model"
+                    },
+                    "Task.py": {
+                      "type": "model"
+                    }
+                  }
+                }
+              }
+            },
+            "infra": {
+              "type": "package",
+              "children": {
+                "embeddings": {
+                  "type": "package",
+                  "children": {
+                    "EmbeddingService.py": {
+                      "type": "service"
+                    }
+                  }
+                },
+                "indexes": {
+                  "type": "empty-package"
+                },
+                "persistence": {
+                  "type": "package",
+                  "children": {
+                    "RegisteryService.py": {
+                      "type": "adapter"
+                    }
+                  }
+                }
+              }
+            },
+            "runtime": {
+              "type": "package",
+              "children": {
+                "MokaAplication.py": {
+                  "type": "runtime"
+                }
+              }
+            },
+            "services": {
+              "type": "package",
+              "children": {
+                "config": {
+                  "type": "package",
+                  "children": {
+                    "ConfigService.py": {
+                      "type": "service"
+                    }
+                  }
+                },
+                "projects": {
+                  "type": "empty-package"
+                },
+                "search": {
+                  "type": "package",
+                  "children": {
+                    "SearchEgine.py": {
+                      "type": "module",
+                      "note": "vazio (0 linhas)"
+                    }
+                  }
+                },
+                "tasks": {
+                  "type": "package",
+                  "children": {
+                    "TasksService.py": {
+                      "type": "module",
+                      "note": "vazio (0 linhas)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "tests",
+      "children": {
+        "test_config.py": {
+          "type": "test-module"
+        },
+        "test_registry_service.py": {
+          "type": "test-module"
+        },
+        "test_runtime.py": {
+          "type": "test-module"
+        },
+        "TestEmblading.py": {
+          "type": "script",
+          "note": "untracked; executa no import; não é unittest"
+        }
+      }
+    },
+    "doc": {
+      "type": "documentation",
+      "children": {
+        "GENERAL_SPECIFICATION.md": {
+          "type": "product-spec"
+        },
+        "audits": {
+          "type": "audit",
+          "children": {
+            "config-refactor-audit.md": {
+              "type": "audit-report"
+            }
+          }
+        }
+      }
+    },
+    ".agents": {
+      "type": "agent-artifacts",
+      "children": {
+        "TODO.md": {
+          "type": "plan"
+        },
+        "state.json": {
+          "type": "state"
+        },
+        "specs": {
+          "type": "specs",
+          "children": {
+            "moka-architecture.md": {
+              "type": "architecture-spec"
+            }
+          }
+        },
+        "reviews": {
+          "type": "reviews",
+          "children": {
+            "config-refactor-audit.json": {
+              "type": "review-result"
+            }
+          }
+        },
+        "protocol": {
+          "type": "protocol-artifacts",
+          "note": "criado por esta exploração"
+        }
+      }
+    }
+  },
+  "description": "Moka é um sistema local-first de gestão de projetos e tasks para desenvolvedores humanos e agentes de IA, em Python >=3.14 gerenciado por uv. No estado atual é um esqueleto funcional de configuração + persistência atômica + singleton de runtime, com um modelo de domínio Task incompleto e um protótipo de embeddings sem consumidores. A especificação de produto e o contrato de arquitetura existem em doc/ e .agents/specs/, mas o código cobre apenas a fundação (config e I/O de arquivos).",
+  "entrypoints": [
+    {
+      "name": "console script `moka`",
+      "path": "pyproject.toml:14-15",
+      "target": "moka.Main:main",
+      "type": "FACT",
+      "confidence": "HIGH"
+    },
+    {
+      "name": "módulo Main",
+      "path": "src/moka/Main.py:5-11",
+      "behavior": "main() carrega a configuração global e inicializa o singleton; não recebe argumentos e retorna None",
+      "type": "FACT",
+      "confidence": "HIGH"
+    }
+  ],
+  "modules": [
+    {
+      "module": "moka.__init__",
+      "path": "src/moka/__init__.py",
+      "responsibility": "marcador de pacote",
+      "depends_on": [],
+      "used_by": [
+        "import moka"
+      ],
+      "imports": [],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/__init__.py (0 linhas)"
+      ]
+    },
+    {
+      "module": "moka.Main",
+      "path": "src/moka/Main.py",
+      "responsibility": "entrypoint/composition root mínimo: carrega config global e inicializa o singleton",
+      "depends_on": [
+        "moka.runtime.MokaAplication",
+        "moka.services.config.ConfigService"
+      ],
+      "used_by": [
+        "pyproject.toml:15 (console script)",
+        "tests/test_runtime.py:50"
+      ],
+      "imports": [
+        "from moka.runtime.MokaAplication import MokaAplication (linha 1)",
+        "from moka.services.config.ConfigService import ConfigService (linha 2)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/Main.py:1-11",
+        "tests/test_runtime.py:49-55"
+      ]
+    },
+    {
+      "module": "moka.runtime.MokaAplication",
+      "path": "src/moka/runtime/MokaAplication.py",
+      "responsibility": "runtime/composition root com singleton de classe; guarda GlobalConfig e Project opcional",
+      "depends_on": [
+        "moka.config.models.GlobalConfig",
+        "moka.domain.models.Project"
+      ],
+      "used_by": [
+        "moka.Main",
+        "tests/test_runtime.py"
+      ],
+      "imports": [
+        "from dataclasses import dataclass (linha 1)",
+        "from typing import ClassVar (linha 2)",
+        "from moka.config.models.GlobalConfig import GlobalConfig (linha 4)",
+        "from moka.domain.models.Project import Project (linha 5)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/runtime/MokaAplication.py:8-35"
+      ]
+    },
+    {
+      "module": "moka.services.config.ConfigService",
+      "path": "src/moka/services/config/ConfigService.py",
+      "responsibility": "fronteira de aplicação para carregar/persistir configuração global e local do projeto e compor valores efetivos",
+      "depends_on": [
+        "moka.config.ConfigResolver.resolve",
+        "moka.config.models.GlobalConfig",
+        "moka.config.models.ResolvedConfig",
+        "moka.domain.models.Project",
+        "moka.infra.persistence.RegisteryService"
+      ],
+      "used_by": [
+        "moka.Main",
+        "tests/test_config.py",
+        "tests/test_runtime.py"
+      ],
+      "imports": [
+        "import json (linha 1)",
+        "from collections.abc import Mapping (linha 2)",
+        "from pathlib import Path (linha 3)",
+        "from typing import Any (linha 4)",
+        "from moka.config.ConfigResolver import resolve (linha 6)",
+        "from moka.config.models.GlobalConfig import GlobalConfig (linha 7)",
+        "from moka.config.models.ResolvedConfig import ResolvedConfig (linha 8)",
+        "from moka.domain.models.Project import Project (linha 9)",
+        "from moka.infra.persistence.RegisteryService import RegisteryService (linha 10)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/services/config/ConfigService.py:13-70"
+      ]
+    },
+    {
+      "module": "moka.config.ConfigResolver",
+      "path": "src/moka/config/ConfigResolver.py",
+      "responsibility": "função pura de precedência (defaults < global < projeto < CLI), sem I/O",
+      "depends_on": [
+        "moka.config.models.ResolvedConfig",
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": [
+        "moka.services.config.ConfigService",
+        "tests/test_config.py"
+      ],
+      "imports": [
+        "from collections.abc import Mapping (linha 1)",
+        "from typing import Any (linha 2)",
+        "from moka.config.models.ResolvedConfig import ResolvedConfig (linha 4)",
+        "from moka.domain.interfaces.Config import Config (linha 5)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/config/ConfigResolver.py:8-19"
+      ]
+    },
+    {
+      "module": "moka.config.models.GlobalConfig",
+      "path": "src/moka/config/models/GlobalConfig.py",
+      "responsibility": "value object congelado da configuração global; resolve o diretório por plataforma; não faz I/O",
+      "depends_on": [
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": [
+        "moka.runtime.MokaAplication",
+        "moka.services.config.ConfigService",
+        "moka.config.ConfigResolver (anotação)",
+        "tests/test_config.py",
+        "tests/test_runtime.py"
+      ],
+      "imports": [
+        "from dataclasses import dataclass, field (linha 1)",
+        "import os (linha 2)",
+        "from pathlib import Path (linha 3)",
+        "from platform import system (linha 4)",
+        "from typing import Any (linha 5)",
+        "from moka.domain.interfaces.Config import Config (linha 7)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/config/models/GlobalConfig.py:10-32"
+      ]
+    },
+    {
+      "module": "moka.config.models.ResolvedConfig",
+      "path": "src/moka/config/models/ResolvedConfig.py",
+      "responsibility": "value object congelado do resultado da resolução de configuração",
+      "depends_on": [
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": [
+        "moka.config.ConfigResolver",
+        "moka.services.config.ConfigService (retorno)",
+        "tests/test_config.py"
+      ],
+      "imports": [
+        "from dataclasses import dataclass (linha 1)",
+        "from typing import Any (linha 2)",
+        "from moka.domain.interfaces.Config import Config (linha 4)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/config/models/ResolvedConfig.py:7-14"
+      ]
+    },
+    {
+      "module": "moka.domain.interfaces.Config",
+      "path": "src/moka/domain/interfaces/Config.py",
+      "responsibility": "contrato ABC de configuração materializada (to_dict)",
+      "depends_on": [],
+      "used_by": [
+        "moka.config.models.GlobalConfig",
+        "moka.config.models.ResolvedConfig",
+        "moka.config.ConfigResolver (anotação)",
+        "moka.infra.embeddings.EmbeddingService (import sem uso funcional)",
+        "tests/test_config.py"
+      ],
+      "imports": [
+        "from abc import ABC, abstractmethod (linha 1)",
+        "from typing import Any (linha 2)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/interfaces/Config.py:5-11"
+      ]
+    },
+    {
+      "module": "moka.domain.models.Project",
+      "path": "src/moka/domain/models/Project.py",
+      "responsibility": "entidade Project (name, path) e caminhos derivados de .moka/",
+      "depends_on": [],
+      "used_by": [
+        "moka.runtime.MokaAplication",
+        "moka.services.config.ConfigService",
+        "tests/test_config.py"
+      ],
+      "imports": [
+        "from dataclasses import dataclass (linha 1)",
+        "from pathlib import Path (linha 2)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/models/Project.py:5-24"
+      ]
+    },
+    {
+      "module": "moka.domain.models.Task",
+      "path": "src/moka/domain/models/Task.py",
+      "responsibility": "entidade Task (UUID, título, estado, prioridade, tags, categoria, timestamps, dependências, subtasks, references); modelo incompleto e sem serialização",
+      "depends_on": [
+        "moka.domain.enums.Categories",
+        "moka.domain.enums.State",
+        "moka.domain.enums.Priority"
+      ],
+      "used_by": [],
+      "imports": [
+        "from ast import Not (linha 1; não usado no corpo)",
+        "from curses import noecho (linha 2; não usado no corpo; quebra import no Windows)",
+        "from dataclasses import dataclass, field (linha 3)",
+        "from importlib.resources import read_text (linha 4; não usado no corpo)",
+        "from pickle import NONE (linha 5; não usado no corpo)",
+        "from typing import List (linha 6)",
+        "from uuid import UUID (linha 7)",
+        "from datetime import UTC, datetime (linha 8)",
+        "from moka.domain.enums.Categories import Categories (linha 10)",
+        "from moka.domain.enums.State import State (linha 11)",
+        "from moka.domain.enums.Priority import Priority (linha 12)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/models/Task.py:1-118"
+      ]
+    },
+    {
+      "module": "moka.domain.enums.State",
+      "path": "src/moka/domain/enums/State.py",
+      "responsibility": "vocabulário fixo de 8 estados (CAPTURED, PLANNING, READY, IN_PROGRESS, BLOCKED, REVIEW, COMPLETE, CANCELLED)",
+      "depends_on": [],
+      "used_by": [
+        "moka.domain.models.Task"
+      ],
+      "imports": [
+        "from enum import Enum (linha 1)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/enums/State.py:3-11"
+      ]
+    },
+    {
+      "module": "moka.domain.enums.Priority",
+      "path": "src/moka/domain/enums/Priority.py",
+      "responsibility": "vocabulário fixo de prioridade com um único membro (NORMAL)",
+      "depends_on": [],
+      "used_by": [
+        "moka.domain.models.Task"
+      ],
+      "imports": [
+        "from enum import Enum (linha 1)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/enums/Priority.py:3-4"
+      ]
+    },
+    {
+      "module": "moka.domain.enums.Categories",
+      "path": "src/moka/domain/enums/Categories.py",
+      "responsibility": "vocabulário fixo de categorias (BUG, FEATURE, FOR_DEV, FOR_AGENT)",
+      "depends_on": [],
+      "used_by": [
+        "moka.domain.models.Task"
+      ],
+      "imports": [
+        "from enum import Enum (linha 1)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/enums/Categories.py:3-7"
+      ]
+    },
+    {
+      "module": "moka.domain.exceptions",
+      "path": "src/moka/domain/exceptions/__init__.py",
+      "responsibility": "reexporta as três exceções de domínio",
+      "depends_on": [
+        "NotAFileError",
+        "FileAlreadyExistsError",
+        "InvalidPathError"
+      ],
+      "used_by": [],
+      "imports": [
+        "from moka.domain.exceptions.NotAFileError import NotAFileError (linha 6)",
+        "from moka.domain.exceptions.FileAlreadyExistsError import FileAlreadyExistsError (linha 7)",
+        "from moka.domain.exceptions.InvalidPathError import InvalidPathError (linha 8)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/exceptions/__init__.py:1-14"
+      ]
+    },
+    {
+      "module": "moka.domain.exceptions.NotAFileError",
+      "path": "src/moka/domain/exceptions/NotAFileError.py",
+      "responsibility": "erro de path existente que não é arquivo regular",
+      "depends_on": [],
+      "used_by": [
+        "moka.infra.persistence.RegisteryService",
+        "tests/test_registry_service.py"
+      ],
+      "imports": [
+        "from __future__ import annotations (linha 3)",
+        "from typing import TYPE_CHECKING (linha 5)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/exceptions/NotAFileError.py:11-45",
+        "src/moka/infra/persistence/RegisteryService.py:5,16",
+        "tests/test_registry_service.py:8,26"
+      ]
+    },
+    {
+      "module": "moka.domain.exceptions.FileAlreadyExistsError",
+      "path": "src/moka/domain/exceptions/FileAlreadyExistsError.py",
+      "responsibility": "erro de arquivo já existente",
+      "depends_on": [],
+      "used_by": [
+        "apenas reexport em domain.exceptions.__init__; nenhum consumidor real"
+      ],
+      "imports": [
+        "from __future__ import annotations (linha 3)",
+        "from typing import TYPE_CHECKING (linha 5)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/exceptions/FileAlreadyExistsError.py:11-23",
+        "grep: nenhuma referência fora de __init__.py"
+      ]
+    },
+    {
+      "module": "moka.domain.exceptions.InvalidPathError",
+      "path": "src/moka/domain/exceptions/InvalidPathError.py",
+      "responsibility": "erro de path inválido/malformado",
+      "depends_on": [],
+      "used_by": [
+        "apenas reexport em domain.exceptions.__init__; nenhum consumidor real"
+      ],
+      "imports": [
+        "from __future__ import annotations (linha 3)",
+        "from typing import TYPE_CHECKING (linha 5)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/exceptions/InvalidPathError.py:11-23",
+        "grep: nenhuma referência fora de __init__.py"
+      ]
+    },
+    {
+      "module": "moka.infra.persistence.RegisteryService",
+      "path": "src/moka/infra/persistence/RegisteryService.py",
+      "responsibility": "operações de texto de baixo nível: read UTF-8 e write atômico (temp + fsync + os.replace)",
+      "depends_on": [
+        "moka.domain.exceptions.NotAFileError"
+      ],
+      "used_by": [
+        "moka.services.config.ConfigService",
+        "tests/test_registry_service.py"
+      ],
+      "imports": [
+        "import os (linha 1)",
+        "from pathlib import Path (linha 2)",
+        "from tempfile import NamedTemporaryFile (linha 3)",
+        "from moka.domain.exceptions.NotAFileError import NotAFileError (linha 5)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/infra/persistence/RegisteryService.py:8-45"
+      ]
+    },
+    {
+      "module": "moka.infra.embeddings.EmbeddingService",
+      "path": "src/moka/infra/embeddings/EmbeddingService.py",
+      "responsibility": "protótipo de serviço de embeddings baseado diretamente em sentence_transformers",
+      "depends_on": [
+        "sentence_transformers.SentenceTransformer (vendor externo)",
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": [],
+      "imports": [
+        "from dataclasses import dataclass (linha 1)",
+        "from sentence_transformers import SentenceTransformer (linha 2)",
+        "from moka.domain.interfaces.Config import Config (linha 4)"
+      ],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/infra/embeddings/EmbeddingService.py:1-15",
+        "grep: nenhum import de EmbeddingService no código"
+      ]
+    },
+    {
+      "module": "moka.services.search.SearchEgine",
+      "path": "src/moka/services/search/SearchEgine.py",
+      "responsibility": "nenhuma implementação (arquivo vazio)",
+      "depends_on": [],
+      "used_by": [],
+      "imports": [],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/services/search/SearchEgine.py (0 linhas)"
+      ]
+    },
+    {
+      "module": "moka.services.tasks.TasksService",
+      "path": "src/moka/services/tasks/TasksService.py",
+      "responsibility": "nenhuma implementação (arquivo vazio)",
+      "depends_on": [],
+      "used_by": [],
+      "imports": [],
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/services/tasks/TasksService.py (0 linhas)"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "kind": "external",
+      "name": "sentence-transformers",
+      "constraint": ">=6.3.0",
+      "declared_in_HEAD": false,
+      "declared_in_working_tree": true,
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "git show HEAD:pyproject.toml => dependencies = []",
+        "git diff pyproject.toml => + \"sentence-transformers>=6.3.0\"",
+        "uv.lock modificado no working tree"
+      ]
+    },
+    {
+      "kind": "external",
+      "name": "onnxruntime / optimum",
+      "status": "ausentes no .venv",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "python -c find_spec('onnxruntime') => None",
+        "python -c find_spec('optimum') => None",
+        "unittest discovery: ModuleNotFoundError: No module named 'onnxruntime'"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.Main",
+      "to": "moka.runtime.MokaAplication",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/Main.py:1"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.Main",
+      "to": "moka.services.config.ConfigService",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/Main.py:2"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.services.config.ConfigService",
+      "to": "moka.config.ConfigResolver",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/services/config/ConfigService.py:6"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.services.config.ConfigService",
+      "to": "moka.infra.persistence.RegisteryService",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/services/config/ConfigService.py:10"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.runtime.MokaAplication",
+      "to": "moka.config.models.GlobalConfig",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/runtime/MokaAplication.py:4"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.runtime.MokaAplication",
+      "to": "moka.domain.models.Project",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/runtime/MokaAplication.py:5"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.config.models.GlobalConfig",
+      "to": "moka.domain.interfaces.Config",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/config/models/GlobalConfig.py:7"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.config.models.ResolvedConfig",
+      "to": "moka.domain.interfaces.Config",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/config/models/ResolvedConfig.py:4"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.config.ConfigResolver",
+      "to": "moka.domain.interfaces.Config",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/config/ConfigResolver.py:5"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.infra.embeddings.EmbeddingService",
+      "to": "moka.domain.interfaces.Config",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/infra/embeddings/EmbeddingService.py:4"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.domain.models.Task",
+      "to": "moka.domain.enums.{Categories,State,Priority}",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/domain/models/Task.py:10-12"
+      ]
+    },
+    {
+      "kind": "internal",
+      "from": "moka.infra.persistence.RegisteryService",
+      "to": "moka.domain.exceptions.NotAFileError",
+      "type": "FACT",
+      "evidence": [
+        "src/moka/infra/persistence/RegisteryService.py:5"
+      ]
+    },
+    {
+      "kind": "packaging",
+      "statement": "Somente src/moka/__init__.py e src/moka/domain/exceptions/__init__.py existem; os demais pacotes são implicit namespace packages.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "glob src/moka/**/__init__.py"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "name": "runtime initialization",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "steps": [
+        "console script `moka` → moka.Main:main (pyproject.toml:14-15)",
+        "Main.main() (src/moka/Main.py:5-7)",
+        "ConfigService.load_global() (src/moka/services/config/ConfigService.py:21-25)",
+        "GlobalConfig() resolve o diretório padrão por plataforma; settings_path = global_path/'settings.json' (src/moka/config/models/GlobalConfig.py:10-29)",
+        "RegisteryService.read(settings_path) lê UTF-8 ou retorna None se ausente (src/moka/infra/persistence/RegisteryService.py:12-19)",
+        "ConfigService._read_object parseia JSON e exige objeto dict, senão ValueError (src/moka/services/config/ConfigService.py:57-70)",
+        "GlobalConfig(data=..., global_path=...) é reconstruído (src/moka/services/config/ConfigService.py:25)",
+        "MokaAplication.initialize(config=global_config) cria o singleton se ainda não existir e o retorna (src/moka/runtime/MokaAplication.py:15-21)",
+        "main() termina; nenhum projeto é carregado nem configurado (src/moka/Main.py:5-7)"
+      ],
+      "evidence": [
+        "src/moka/Main.py:1-11",
+        "src/moka/services/config/ConfigService.py:21-25",
+        "src/moka/runtime/MokaAplication.py:8-35"
+      ]
+    },
+    {
+      "name": "singleton access",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "steps": [
+        "MokaAplication.initialize(config, project=None) retorna a instância existente se _instance não for None, ignorando novos argumentos (src/moka/runtime/MokaAplication.py:15-21)",
+        "MokaAplication.getInstance() levanta RuntimeError se initialize() ainda não foi chamado (src/moka/runtime/MokaAplication.py:23-29)",
+        "getConfig() retorna GlobalConfig; getProject() retorna Project | None (src/moka/runtime/MokaAplication.py:31-35)"
+      ],
+      "evidence": [
+        "src/moka/runtime/MokaAplication.py:13-35",
+        "tests/test_runtime.py:20-39"
+      ]
+    },
+    {
+      "name": "config resolution",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "steps": [
+        "ConfigService.resolve(defaults, global_config, project, cli_overrides) (src/moka/services/config/ConfigService.py:32-40)",
+        "se project != None: ConfigService.load_project(project) lê project.config_path via RegisteryService (src/moka/services/config/ConfigService.py:28-30)",
+        "resolve() copia defaults, aplica global.to_dict(), project_data e cli_overrides nessa ordem (src/moka/config/ConfigResolver.py:14-19)",
+        "retorna ResolvedConfig(data=values) (src/moka/config/ConfigResolver.py:19)"
+      ],
+      "evidence": [
+        "src/moka/config/ConfigResolver.py:8-19",
+        "src/moka/services/config/ConfigService.py:28-40"
+      ],
+      "note": "Nenhum consumidor de produção chama ConfigService.resolve; apenas tests/test_config.py:113-122. O runtime guarda GlobalConfig, não ResolvedConfig."
+    },
+    {
+      "name": "persistence write (atomic)",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "steps": [
+        "ConfigService.save_global/save_project serializa com json.dumps(ensure_ascii=False, indent=2) (src/moka/services/config/ConfigService.py:42-54)",
+        "RegisteryService.write cria o diretório pai com mkdir(parents=True, exist_ok=True) (src/moka/infra/persistence/RegisteryService.py:24)",
+        "abre NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, prefix='.<name>.', suffix='.tmp', delete=False) (src/moka/infra/persistence/RegisteryService.py:28-35)",
+        "escreve, flush() e os.fsync(fileno()) (src/moka/infra/persistence/RegisteryService.py:37-39)",
+        "fecha o temp e substitui com os.replace(temp, path) (src/moka/infra/persistence/RegisteryService.py:41)",
+        "em except OSError: unlink(missing_ok=True) do temp e re-raise (src/moka/infra/persistence/RegisteryService.py:42-45)"
+      ],
+      "evidence": [
+        "src/moka/infra/persistence/RegisteryService.py:21-45",
+        "src/moka/services/config/ConfigService.py:42-54"
+      ]
+    },
+    {
+      "name": "embedding prototype",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "steps": [
+        "import de SentenceTransformer no topo do módulo (src/moka/infra/embeddings/EmbeddingService.py:2)",
+        "dataclass exige um model SentenceTransformer já construído (src/moka/infra/embeddings/EmbeddingService.py:6-9)",
+        "encode(config) e setModel(config) são stubs sem `self`; setModel faz `raise` nu e acessa config.model (src/moka/infra/embeddings/EmbeddingService.py:11-15)",
+        "tests/TestEmblading.py instancia SentenceTransformer com backend='onnx' e provider='DmlExecutionProvider' no import do módulo (tests/TestEmblading.py:13-19,29)"
+      ],
+      "evidence": [
+        "src/moka/infra/embeddings/EmbeddingService.py:1-15",
+        "tests/TestEmblading.py:1-30"
+      ]
+    }
+  ],
+  "consumers": {
+    "MokaAplication": [
+      "src/moka/Main.py:1,7",
+      "tests/test_runtime.py:9,21-55"
+    ],
+    "ConfigService": [
+      "src/moka/Main.py:2,6",
+      "tests/test_config.py:14,38-122",
+      "tests/test_runtime.py:10,52"
+    ],
+    "Config (ABC)": [
+      "src/moka/config/models/GlobalConfig.py:7",
+      "src/moka/config/models/ResolvedConfig.py:4",
+      "src/moka/config/ConfigResolver.py:5",
+      "src/moka/infra/embeddings/EmbeddingService.py:4",
+      "tests/test_config.py:11,20-24"
+    ],
+    "GlobalConfig": [
+      "src/moka/runtime/MokaAplication.py:4",
+      "src/moka/services/config/ConfigService.py:7",
+      "src/moka/config/ConfigResolver.py:10 (anotação)",
+      "tests/test_config.py:9,23-118",
+      "tests/test_runtime.py:8,21-55"
+    ],
+    "ResolvedConfig": [
+      "src/moka/config/ConfigResolver.py:4,19",
+      "src/moka/services/config/ConfigService.py:8",
+      "tests/test_config.py:10,107"
+    ],
+    "RegisteryService": [
+      "src/moka/services/config/ConfigService.py:10,44-58",
+      "tests/test_registry_service.py:9-40",
+      "tests/test_config.py:13,37-115"
+    ],
+    "Project": [
+      "src/moka/runtime/MokaAplication.py:5,11,17,35",
+      "src/moka/services/config/ConfigService.py:9,28-30,50-52",
+      "tests/test_config.py:12,68-114"
+    ],
+    "Task": [],
+    "State": [
+      "src/moka/domain/models/Task.py:11,19,57-62"
+    ],
+    "Priority": [
+      "src/moka/domain/models/Task.py:12,27,93-98"
+    ],
+    "Categories": [
+      "src/moka/domain/models/Task.py:10,22,73-78"
+    ],
+    "NotAFileError": [
+      "src/moka/infra/persistence/RegisteryService.py:5,16",
+      "tests/test_registry_service.py:8,26"
+    ],
+    "FileAlreadyExistsError": [
+      "src/moka/domain/exceptions/__init__.py:7,12 (somente reexport)"
+    ],
+    "InvalidPathError": [
+      "src/moka/domain/exceptions/__init__.py:8,13 (somente reexport)"
+    ],
+    "EmbeddingService": [],
+    "resolve()": [
+      "src/moka/services/config/ConfigService.py:6,40",
+      "tests/test_config.py:8,100-122"
+    ],
+    "ConfigService.resolve": [
+      "tests/test_config.py:113-122"
+    ],
+    "ConfigService.load_project": [
+      "src/moka/services/config/ConfigService.py:39",
+      "tests/test_config.py:72-88"
+    ],
+    "ConfigService.save_global": [
+      "tests/test_config.py:57-63"
+    ],
+    "ConfigService.save_project": [
+      "tests/test_config.py:90-95"
+    ],
+    "MokaAplication.getInstance": [
+      "tests/test_runtime.py:27,32,54"
+    ],
+    "MokaAplication.getConfig": [
+      "tests/test_runtime.py:37,55"
+    ],
+    "MokaAplication.getProject": [
+      "tests/test_runtime.py:38"
+    ],
+    "Project.tasks_path": [],
+    "Project.history_path": [],
+    "Project.moka_path": [
+      "src/moka/domain/models/Project.py:12,16,20,24 (uso interno)"
+    ],
+    "Project.config_path": [
+      "src/moka/services/config/ConfigService.py:30,52"
+    ]
+  },
+  "tests": {
+    "framework": "unittest (stdlib)",
+    "location": "tests/",
+    "discovery_command": ".venv\\Scripts\\python.exe -m unittest discover -s tests -p 'test_*.py' -v",
+    "result": "Ran 26 tests in 0.147s — OK — exit 0 (verificado em 2026-12-05)",
+    "default_discovery_command": ".venv\\Scripts\\python.exe -m unittest discover -s tests -v",
+    "default_discovery_result": "Ran 27 tests — FAILED (errors=1) — exit 1; TestEmblading importado como teste e falha com ModuleNotFoundError: onnxruntime",
+    "files": [
+      {
+        "path": "tests/test_config.py",
+        "count": 16,
+        "validates": "ABC Config abstrata; contrato to_dict; path global por plataforma; load_global para arquivo ausente/JSON válido/JSON inválido/não-objeto; serialização e path de save_global; load/save local por Project.config_path; precedência defaults<global<projeto<CLI; resolução via ConfigService com override local.",
+        "evidence": [
+          "tests/test_config.py:17-122"
+        ]
+      },
+      {
+        "path": "tests/test_registry_service.py",
+        "count": 5,
+        "validates": "read de arquivo ausente (None), UTF-8, diretório (NotAFileError); write cria diretório pai e arquivo; write substitui conteúdo e não deixa temporário.",
+        "evidence": [
+          "tests/test_registry_service.py:12-41"
+        ]
+      },
+      {
+        "path": "tests/test_runtime.py",
+        "count": 5,
+        "validates": "singleton initialize/getInstance; erro antes de initialize; getters expõem GlobalConfig e getProject None; Main.main inicializa singleton com ConfigService.load_global mockado.",
+        "evidence": [
+          "tests/test_runtime.py:13-55"
+        ]
+      },
+      {
+        "path": "tests/TestEmblading.py",
+        "count": 0,
+        "validates": "não é unittest; script que constrói SentenceTransformer(all-MiniLM-L6-v2, backend='onnx', provider='DmlExecutionProvider') e chama encode('Cristo e Rei') no import do módulo.",
+        "evidence": [
+          "tests/TestEmblading.py:1-30"
+        ],
+        "status": "untracked; falha por ausência de onnxruntime"
+      }
+    ],
+    "notes": [
+      "Cada arquivo de teste insere src/ manualmente em sys.path (tests/test_config.py:6, tests/test_registry_service.py:6, tests/test_runtime.py:6).",
+      "Não há configuração de pytest/Ruff/Pyright no pyproject.toml.",
+      "O padrão default `test*.py` do unittest casa com TestEmblading.py no Windows porque fnmatch normaliza caixa (verificado: fnmatch.fnmatch('TestEmblading.py','test*.py') == True)."
+    ]
+  },
+  "documentation": {
+    "human_facing": [
+      "doc/GENERAL_SPECIFICATION.md — especificação de produto v1.0 draft (1186 linhas)",
+      "doc/audits/config-refactor-audit.md — auditoria independente do refactor de configuração (APPROVED WITH MINOR ISSUES; fonte JSON em .agents/reviews/config-refactor-audit.json)",
+      "README.md — stub de 1 linha ('# Moka')"
+    ],
+    "agent_facing": [
+      ".agents/specs/moka-architecture.md — contrato de implementação arquitetural (rev.2; draft para revisão do DEV)",
+      ".agents/TODO.md — backlog canônico de 46 tasks [H]/[A]/[S]",
+      ".agents/state.json — estado operacional de 2026-12-02"
+    ],
+    "conflicts_code_vs_docs": [
+      {
+        "statement": "O cabeçalho de .agents/specs/moka-architecture.md registra branch main/HEAD eee080f e 8 módulos; o estado atual é branch dev/HEAD 8c144e6 com 20 módulos Python em src/moka.",
+        "type": "FACT",
+        "confidence": "HIGH",
+        "evidence": [
+          ".agents/specs/moka-architecture.md:10",
+          "git branch --show-current => dev",
+          "git rev-parse HEAD => 8c144e6...",
+          "glob src/moka/**/*.py"
+        ]
+      },
+      {
+        "statement": "A justificativa da Q4 (manter Config em domain/interfaces porque Project o importa) está desatualizada: Project.py atual importa apenas dataclass e pathlib.Path.",
+        "type": "FACT",
+        "confidence": "HIGH",
+        "evidence": [
+          ".agents/specs/moka-architecture.md:625",
+          "src/moka/domain/models/Project.py:1-2"
+        ]
+      },
+      {
+        "statement": ".agents/state.json afirma 'sem uv.lock, sem testes'; o repositório atual tem uv.lock rastreado e tests/ com 3 módulos test_*.py.",
+        "type": "FACT",
+        "confidence": "HIGH",
+        "evidence": [
+          ".agents/state.json:5",
+          "git cat-file -e HEAD:uv.lock => exit 0",
+          "tests/test_config.py",
+          "tests/test_registry_service.py",
+          "tests/test_runtime.py"
+        ]
+      },
+      {
+        "statement": "doc/GENERAL_SPECIFICATION.md §23.1 afirma que não há tests/, .agents/ nem uv.lock; o estado atual tem os três.",
+        "type": "FACT",
+        "confidence": "HIGH",
+        "evidence": [
+          "doc/GENERAL_SPECIFICATION.md:1086-1109",
+          "tests/",
+          ".agents/",
+          "uv.lock"
+        ]
+      },
+      {
+        "statement": "doc/GENERAL_SPECIFICATION.md §10.1 exige um JSON independente por task (.moka/tasks/<uuid>.json), mas Project.tasks_path aponta para um arquivo agregado .moka/tasks.json.",
+        "type": "FACT",
+        "confidence": "HIGH",
+        "evidence": [
+          "doc/GENERAL_SPECIFICATION.md:553-562",
+          "doc/GENERAL_SPECIFICATION.md:220",
+          "src/moka/domain/models/Project.py:14-16"
+        ]
+      }
+    ],
+    "authority_note": "Código atual é a fonte de verdade sobre o que roda; docs registram intenção e podem estar desatualizados. As divergências acima são registradas, não resolvidas."
+  },
+  "state": {
+    "branch": "dev",
+    "head": "8c144e612dd6ec7d6c37ed5d34250afc88e3c3dd63874f02e62b1d1afc4074b1",
+    "head_short": "8c144e6",
+    "upstream": "origin/dev",
+    "ahead": 0,
+    "behind": 0,
+    "worktree": "dirty",
+    "modified": [
+      ".agents/TODO.md",
+      ".vscode/settings.json",
+      "pyproject.toml",
+      "uv.lock"
+    ],
+    "untracked": [
+      "tests/TestEmblading.py"
+    ],
+    "git_object_format": "sha256 (HEAD com 64 caracteres hex)",
+    "last_commit": {
+      "subject": "docs(audit): record gh availability and remote publication",
+      "author": "QuittoGames",
+      "date": "2026-12-05T11:28:20-03:00"
+    },
+    "environment": {
+      "os": "Windows (win32)",
+      "python": "3.14.3",
+      "venv": ".venv/Scripts/python.exe",
+      "uv": "presente (pyproject usa uv_build)"
+    },
+    "verified_commands": [
+      "git status --short --branch => dev...origin/dev; 0 ahead/0 behind; 4 modified + 1 untracked",
+      "python -m unittest discover -s tests -p 'test_*.py' => 26/26 OK, exit 0",
+      "python -m unittest discover -s tests => 27 tests, 1 error (TestEmblading), exit 1",
+      "python -m compileall -q src => exit 0",
+      "import moka.Main => OK (nenhum I/O de config no import)",
+      "import moka.infra.embeddings.EmbeddingService => OK (sentence-transformers instalado no .venv)",
+      "import moka.domain.models.Task => FAIL (ModuleNotFoundError: _curses)",
+      "from ast import Not / from importlib.resources import read_text / from pickle import NONE => OK no Python 3.14.3"
+    ],
+    "known_windows_constraint": "curses não faz parte do Python oficial no Windows; qualquer import de moka.domain.models.Task falha em '_curses'."
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "statement": "Task.py importa quatro símbolos não usados no corpo: ast.Not, curses.noecho, importlib.resources.read_text e pickle.NONE. ast.Not, read_text e NONE são importáveis no Python 3.14.3; apenas curses falha no Windows.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/models/Task.py:1-5",
+        "grep dos quatro símbolos: apenas as linhas de import",
+        "probe: from ast import Not => ok; from importlib.resources import read_text => ok; from pickle import NONE => ok"
+      ]
+    },
+    {
+      "id": "F-02",
+      "statement": "O módulo Task não pode ser importado no Windows: `from curses import noecho` carrega o pacote curses e falha em `_curses`.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/models/Task.py:2",
+        "import moka.domain.models.Task => ModuleNotFoundError: No module named '_curses' (Python 3.14.3 Windows)"
+      ]
+    },
+    {
+      "id": "F-03",
+      "statement": "Task não tem nenhum consumidor real: nenhum módulo de produção, teste ou script importa moka.domain.models.Task. Os enums State/Priority/Categories só são consumidos por Task.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "grep Task em src/, tests/ => apenas a própria definição",
+        "src/moka/domain/models/Task.py:10-12",
+        "grep State/Priority/Categories => apenas Task.py"
+      ]
+    },
+    {
+      "id": "F-04",
+      "statement": "A inicialização é um singleton de classe de primeira-escrita: initialize() retorna a instância existente e ignora config/project passados em chamadas posteriores; getInstance() falha antes de initialize().",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/runtime/MokaAplication.py:13-29",
+        "tests/test_runtime.py:20-32"
+      ]
+    },
+    {
+      "id": "F-05",
+      "statement": "Importar Main/MokaAplication/ConfigService não executa I/O de configuração; a leitura de settings.json ocorre apenas quando main() chama ConfigService.load_global().",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "import moka.Main => OK",
+        "src/moka/Main.py:5-7",
+        "src/moka/config/models/GlobalConfig.py:20-29 (default_factory avalia só na construção)"
+      ]
+    },
+    {
+      "id": "F-06",
+      "statement": "A resolução de configuração (ResolvedConfig + precedence) está implementada e testada, mas não é usada em produção: o runtime guarda apenas GlobalConfig e nenhum código de aplicação chama ConfigService.resolve.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/config/ConfigResolver.py:8-19",
+        "src/moka/services/config/ConfigService.py:32-40",
+        "src/moka/runtime/MokaAplication.py:9-11",
+        "grep ConfigService.resolve => apenas tests/test_config.py:116"
+      ]
+    },
+    {
+      "id": "F-07",
+      "statement": "Project.tasks_path modela um único arquivo agregado `.moka/tasks.json`, enquanto a especificação de produto exige um documento JSON independente por task em `.moka/tasks/<uuid>.json`.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/models/Project.py:10-16",
+        "doc/GENERAL_SPECIFICATION.md:553-562",
+        "doc/GENERAL_SPECIFICATION.md:220 (FR-T5)",
+        "AC-01 doc/GENERAL_SPECIFICATION.md:1031"
+      ]
+    },
+    {
+      "id": "F-08",
+      "statement": "Categorias (4 valores) e prioridade (1 valor) são enums fixos em código; tags não têm enum nem catálogo — Task._tags é List[str]. Isso contradiz o requisito de categorias/tags configuráveis por projeto sem alterar código (C6/FR-T7/AC-12).",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/enums/Categories.py:3-7",
+        "src/moka/domain/enums/Priority.py:3-4",
+        "src/moka/domain/models/Task.py:21 (List[str])",
+        ".agents/specs/moka-architecture.md:212-227 (C6)",
+        "doc/GENERAL_SPECIFICATION.md:221-222 (FR-T7)",
+        "doc/GENERAL_SPECIFICATION.md:1045 (AC-12)"
+      ]
+    },
+    {
+      "id": "F-09",
+      "statement": "EmbeddingService acopla infraestrutura diretamente ao vendor sentence_transformers (import no topo e tipo do campo) e é um protótipo não funcional: encode/setModel não declaram `self`, setModel faz `raise` nu e acessa `config.model`, atributo ausente no contrato Config.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/infra/embeddings/EmbeddingService.py:2,9,11-15",
+        "src/moka/domain/interfaces/Config.py:5-11",
+        "grep EmbeddingService => nenhum consumidor"
+      ]
+    },
+    {
+      "id": "F-10",
+      "statement": "tests/TestEmblading.py não é um teste unittest: executa no import do módulo, instancia o backend ONNX e chama encode. O discovery padrão do unittest o coleta no Windows e a suíte quebra por ausência de onnxruntime.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "tests/TestEmblading.py:1-30",
+        "fnmatch.fnmatch('TestEmblading.py','test*.py') == True no Windows",
+        "default discovery: Ran 27 tests, FAILED (errors=1), ModuleNotFoundError: onnxruntime"
+      ]
+    },
+    {
+      "id": "F-11",
+      "statement": "A camada de serviços está vazia: SearchEgine.py e TasksService.py têm 0 bytes; services/projects e adapters/cli|mcp são diretórios vazios; infra/indexes é vazio; não existe Bootstrap.py nem pacote core.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/services/search/SearchEgine.py (0 linhas)",
+        "src/moka/services/tasks/TasksService.py (0 linhas)",
+        "src/moka/services/projects (vazio)",
+        "src/moka/adapters/cli (vazio)",
+        "src/moka/adapters/mcp (vazio)",
+        "src/moka/infra/indexes (vazio)",
+        "glob src/moka/**/*.py (sem Bootstrap.py)"
+      ]
+    },
+    {
+      "id": "F-12",
+      "statement": "O contrato Config vive em domain/interfaces/Config.py, um subdiretório que não aparece na árvore de referência aprovada (domain/{models,enums,exceptions}); a Q4 registra a dúvida de localização, mas sua justificativa atual ('Project importa Config') não corresponde ao código atual.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/domain/interfaces/Config.py:5-11",
+        ".agents/specs/moka-architecture.md:296-308",
+        ".agents/specs/moka-architecture.md:625 (Q4)",
+        "src/moka/domain/models/Project.py:1-2"
+      ]
+    },
+    {
+      "id": "F-13",
+      "statement": "Há divergências de nomenclatura entre a árvore de referência e o código: runtime/MokaAplication.py (referência: runtime/Runtime.py), 'RegisteryService' (typo de Registry) e 'SearchEgine' (typo de SearchEngine).",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        ".agents/specs/moka-architecture.md:296-308",
+        "src/moka/runtime/MokaAplication.py:9",
+        "src/moka/infra/persistence/RegisteryService.py:8",
+        "src/moka/services/search/SearchEgine.py"
+      ]
+    },
+    {
+      "id": "F-14",
+      "statement": "A escrita atômica faz temp no mesmo diretório, flush, fsync e os.replace; o cleanup do temporário ocorre somente em `except OSError` e não há fsync do diretório. O arquivo é aberto em modo texto (newline não especificado), então a representação de quebra de linha depende da plataforma.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "src/moka/infra/persistence/RegisteryService.py:28-45",
+        "modo 'w' sem newline (linha 29)"
+      ]
+    },
+    {
+      "id": "F-15",
+      "statement": "No HEAD, pyproject.toml declara `dependencies = []`; sentence-transformers>=6.3.0 existe apenas na working tree não commitada. uv.lock é rastreado no HEAD e está modificado na working tree.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "git show HEAD:pyproject.toml (dependencies = [])",
+        "git diff pyproject.toml (adiciona sentence-transformers)",
+        "git cat-file -e HEAD:uv.lock => exit 0",
+        "git status => M uv.lock"
+      ]
+    },
+    {
+      "id": "F-16",
+      "statement": "A maior parte dos pacotes não possui __init__.py; imports funcionam por implicit namespace packages. Exceções: src/moka/__init__.py e src/moka/domain/exceptions/__init__.py.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        "glob src/moka/**/__init__.py",
+        "src/moka/Main.py:1-2 (imports resolvem sem __init__ nos pacotes intermediários)"
+      ]
+    },
+    {
+      "id": "F-17",
+      "statement": "O artefato de estado/arquitetura está defasado em relação ao código (branch/commit/módulos, ausência declarada de uv.lock/testes e justificativa da Q4), enquanto a especificação de produto §23 também descreve um repositório anterior.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence": [
+        ".agents/specs/moka-architecture.md:10,625",
+        ".agents/state.json:5",
+        "doc/GENERAL_SPECIFICATION.md:1086-1109"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,315 @@
+{
+  "task": "Reorganização arquitetural do Moka — contexto read-only para embasar refactor estrutural",
+  "generated_at": "2026-12-05T16:36:00+00:00",
+  "base_report": ".agents/protocol/docs/codebase-explorer.json",
+  "scope": [
+    "estrutura de pacotes src/moka",
+    "entrypoints e composição/runtime",
+    "config (modelos, resolvedor, serviço, persistência)",
+    "domínio (Project, Task, enums, exceptions, interfaces)",
+    "infra (persistence, embeddings)",
+    "consumidores/imports",
+    "testes",
+    "documentação e specs",
+    "git state"
+  ],
+  "relevant_modules": [
+    {
+      "module": "moka.Main",
+      "path": "src/moka/Main.py",
+      "responsibility": "entrypoint/composition root mínimo; main() => ConfigService.load_global() => MokaAplication.initialize()",
+      "depends_on": [
+        "moka.runtime.MokaAplication",
+        "moka.services.config.ConfigService"
+      ],
+      "used_by": [
+        "console script moka (pyproject.toml:14-15)"
+      ]
+    },
+    {
+      "module": "moka.runtime.MokaAplication",
+      "path": "src/moka/runtime/MokaAplication.py",
+      "responsibility": "runtime com singleton de classe (first-wins); guarda GlobalConfig + Project opcional",
+      "depends_on": [
+        "moka.config.models.GlobalConfig",
+        "moka.domain.models.Project"
+      ],
+      "used_by": [
+        "moka.Main",
+        "tests/test_runtime.py"
+      ]
+    },
+    {
+      "module": "moka.services.config.ConfigService",
+      "path": "src/moka/services/config/ConfigService.py",
+      "responsibility": "load/save global e projeto + resolve efetivo; importa adapter concreto RegisteryService",
+      "depends_on": [
+        "moka.config.ConfigResolver",
+        "moka.config.models.GlobalConfig",
+        "moka.config.models.ResolvedConfig",
+        "moka.domain.models.Project",
+        "moka.infra.persistence.RegisteryService"
+      ],
+      "used_by": [
+        "moka.Main",
+        "tests/test_config.py",
+        "tests/test_runtime.py"
+      ]
+    },
+    {
+      "module": "moka.config.ConfigResolver",
+      "path": "src/moka/config/ConfigResolver.py",
+      "responsibility": "função pura de precedência defaults < global < projeto < CLI, sem I/O",
+      "depends_on": [
+        "moka.config.models.ResolvedConfig",
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": [
+        "moka.services.config.ConfigService",
+        "tests/test_config.py"
+      ]
+    },
+    {
+      "module": "moka.config.models.GlobalConfig",
+      "path": "src/moka/config/models/GlobalConfig.py",
+      "responsibility": "value object congelado; resolve diretório por plataforma; sem I/O",
+      "depends_on": [
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": [
+        "moka.runtime.MokaAplication",
+        "moka.services.config.ConfigService",
+        "tests/test_config.py",
+        "tests/test_runtime.py"
+      ]
+    },
+    {
+      "module": "moka.config.models.ResolvedConfig",
+      "path": "src/moka/config/models/ResolvedConfig.py",
+      "responsibility": "value object congelado do resultado da resolução",
+      "depends_on": [
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": [
+        "moka.config.ConfigResolver",
+        "moka.services.config.ConfigService",
+        "tests/test_config.py"
+      ]
+    },
+    {
+      "module": "moka.domain.interfaces.Config",
+      "path": "src/moka/domain/interfaces/Config.py",
+      "responsibility": "contrato ABC de configuração materializada (to_dict); subdiretório fora da árvore de referência (Q4)",
+      "depends_on": [],
+      "used_by": [
+        "GlobalConfig",
+        "ResolvedConfig",
+        "ConfigResolver",
+        "EmbeddingService (import sem uso funcional)",
+        "tests/test_config.py"
+      ]
+    },
+    {
+      "module": "moka.domain.models.Project",
+      "path": "src/moka/domain/models/Project.py",
+      "responsibility": "entidade Project (name, path) e caminhos derivados de .moka/ (tasks_path agregado, config_path, history_path)",
+      "depends_on": [],
+      "used_by": [
+        "moka.runtime.MokaAplication",
+        "moka.services.config.ConfigService",
+        "tests/test_config.py"
+      ]
+    },
+    {
+      "module": "moka.domain.models.Task",
+      "path": "src/moka/domain/models/Task.py",
+      "responsibility": "entidade Task incompleta, sem serialização e sem consumidores; import quebra no Windows (_curses)",
+      "depends_on": [
+        "moka.domain.enums.Categories",
+        "moka.domain.enums.State",
+        "moka.domain.enums.Priority"
+      ],
+      "used_by": []
+    },
+    {
+      "module": "moka.domain.enums.{State,Priority,Categories}",
+      "path": "src/moka/domain/enums/",
+      "responsibility": "vocabulários fixos em código; conflitam com requisito de categorias/tags configuráveis (C6/FR-T7)",
+      "depends_on": [],
+      "used_by": [
+        "moka.domain.models.Task"
+      ]
+    },
+    {
+      "module": "moka.infra.persistence.RegisteryService",
+      "path": "src/moka/infra/persistence/RegisteryService.py",
+      "responsibility": "read UTF-8 + write atômico (temp + flush + fsync + os.replace); cleanup só em except OSError",
+      "depends_on": [
+        "moka.domain.exceptions.NotAFileError"
+      ],
+      "used_by": [
+        "moka.services.config.ConfigService",
+        "tests/test_registry_service.py"
+      ]
+    },
+    {
+      "module": "moka.infra.embeddings.EmbeddingService",
+      "path": "src/moka/infra/embeddings/EmbeddingService.py",
+      "responsibility": "protótipo vendor-coupled (sentence_transformers no topo); stubs sem self; sem consumidores",
+      "depends_on": [
+        "sentence_transformers.SentenceTransformer",
+        "moka.domain.interfaces.Config"
+      ],
+      "used_by": []
+    },
+    {
+      "module": "moka.services.search.SearchEgine / moka.services.tasks.TasksService",
+      "path": "src/moka/services/search/SearchEgine.py, src/moka/services/tasks/TasksService.py",
+      "responsibility": "vazios (0 bytes), sem implementação",
+      "depends_on": [],
+      "used_by": []
+    }
+  ],
+  "relevant_files": [
+    "src/moka/Main.py",
+    "src/moka/runtime/MokaAplication.py",
+    "src/moka/services/config/ConfigService.py",
+    "src/moka/config/ConfigResolver.py",
+    "src/moka/config/models/GlobalConfig.py",
+    "src/moka/config/models/ResolvedConfig.py",
+    "src/moka/domain/interfaces/Config.py",
+    "src/moka/domain/models/Project.py",
+    "src/moka/domain/models/Task.py",
+    "src/moka/domain/enums/State.py",
+    "src/moka/domain/enums/Priority.py",
+    "src/moka/domain/enums/Categories.py",
+    "src/moka/domain/exceptions/__init__.py",
+    "src/moka/domain/exceptions/NotAFileError.py",
+    "src/moka/domain/exceptions/FileAlreadyExistsError.py",
+    "src/moka/domain/exceptions/InvalidPathError.py",
+    "src/moka/infra/persistence/RegisteryService.py",
+    "src/moka/infra/embeddings/EmbeddingService.py",
+    "src/moka/services/search/SearchEgine.py",
+    "src/moka/services/tasks/TasksService.py",
+    "src/moka/adapters/cli/ (vazio)",
+    "src/moka/adapters/mcp/ (vazio)",
+    "src/moka/services/projects/ (vazio)",
+    "src/moka/infra/indexes/ (vazio)",
+    "tests/test_config.py",
+    "tests/test_registry_service.py",
+    "tests/test_runtime.py",
+    "tests/TestEmblading.py",
+    "pyproject.toml",
+    "doc/GENERAL_SPECIFICATION.md",
+    ".agents/specs/moka-architecture.md"
+  ],
+  "flows": [
+    {
+      "name": "runtime initialization",
+      "steps": [
+        "console script moka -> moka.Main:main (pyproject.toml:14-15)",
+        "Main.main() (src/moka/Main.py:5-7)",
+        "ConfigService.load_global() (ConfigService.py:21-25)",
+        "GlobalConfig() resolve diretório por plataforma; settings_path = global_path/settings.json (GlobalConfig.py:10-29)",
+        "RegisteryService.read(settings_path) (RegisteryService.py:12-19)",
+        "ConfigService._read_object valida JSON objeto (ConfigService.py:57-70)",
+        "GlobalConfig(data=..., global_path=...) reconstruído (ConfigService.py:25)",
+        "MokaAplication.initialize(config=global_config) cria singleton (MokaAplication.py:15-21)",
+        "main() termina; nenhum projeto é carregado"
+      ]
+    },
+    {
+      "name": "config resolution",
+      "steps": [
+        "ConfigService.resolve(defaults, global_config, project, cli_overrides) (ConfigService.py:32-40)",
+        "load_project() lê project.config_path via RegisteryService quando project != None (ConfigService.py:28-30)",
+        "resolve() aplica defaults < global.to_dict() < project_data < cli_overrides (ConfigResolver.py:14-19)",
+        "retorna ResolvedConfig(data=values)"
+      ],
+      "note": "Sem consumidor de produção; apenas tests/test_config.py:113-122. Runtime guarda GlobalConfig, não ResolvedConfig."
+    },
+    {
+      "name": "persistence write (atomic)",
+      "steps": [
+        "ConfigService.save_global/save_project -> json.dumps(ensure_ascii=False, indent=2) (ConfigService.py:42-54)",
+        "RegisteryService.write -> mkdir(parents=True, exist_ok=True) (RegisteryService.py:24)",
+        "NamedTemporaryFile(dir=parent, delete=False) (RegisteryService.py:28-35)",
+        "write + flush + os.fsync (RegisteryService.py:37-39)",
+        "os.replace(temp, path) (RegisteryService.py:41)",
+        "except OSError: unlink temp e re-raise (RegisteryService.py:42-45)"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "kind": "external",
+      "name": "sentence-transformers",
+      "constraint": ">=6.3.0",
+      "note": "declarado apenas no working tree não commitado; HEAD pyproject tem dependencies = []",
+      "type": "FACT",
+      "confidence": "HIGH"
+    },
+    {
+      "kind": "external",
+      "name": "onnxruntime / optimum",
+      "status": "ausentes no .venv; TestEmblading.py depende deles",
+      "type": "FACT",
+      "confidence": "HIGH"
+    },
+    {
+      "kind": "internal",
+      "statement": "Cadeia de produção: Main -> MokaAplication + ConfigService -> (ConfigResolver, GlobalConfig, ResolvedConfig, Project, RegisteryService) -> Config(ABC) e NotAFileError.",
+      "type": "FACT",
+      "confidence": "HIGH"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/test_config.py",
+      "count": 16,
+      "validates": "ABC Config; to_dict; path por plataforma; load_global ausente/válido/inválido; save_global; load/save por Project.config_path; precedência; ConfigService.resolve"
+    },
+    {
+      "path": "tests/test_registry_service.py",
+      "count": 5,
+      "validates": "read ausente/UTF-8/diretório (NotAFileError); write cria pai, substitui conteúdo e não deixa temporário"
+    },
+    {
+      "path": "tests/test_runtime.py",
+      "count": 5,
+      "validates": "singleton initialize/getInstance; erro antes de initialize; getters; Main.main com ConfigService.load_global mockado"
+    },
+    {
+      "path": "tests/TestEmblading.py",
+      "count": 0,
+      "status": "untracked; executa no import; ONNX/DmlExecutionProvider; quebra descoberta padrão por falta de onnxruntime"
+    }
+  ],
+  "configuration": [
+    "pyproject.toml (Python >=3.14, uv_build, console script moka = moka.Main:main)",
+    ".python-version",
+    "uv.lock (rastreado no HEAD, modificado no working tree)",
+    "settings global por plataforma (GlobalConfig)",
+    ".moka/config.json (Project.config_path)",
+    ".moka/tasks.json (Project.tasks_path agregado)",
+    ".moka/history.jsonl (Project.history_path)"
+  ],
+  "documentation": [
+    "doc/GENERAL_SPECIFICATION.md (spec de produto; §10.1 um JSON por task; FR-T7/AC-12 categorias/tags configuráveis; §23 defasado sobre repo)",
+    ".agents/specs/moka-architecture.md (C1-C11; árvore de referência §5.1; Q4 linha 625; C6 linhas 212-227; cabeçalho defasado main/eee080f)",
+    ".agents/state.json (defasado: afirma sem uv.lock/testes)",
+    ".agents/TODO.md (backlog canônico)",
+    "doc/audits/config-refactor-audit.md + .agents/reviews/config-refactor-audit.json (auditoria APPROVED WITH MINOR ISSUES)"
+  ],
+  "uncertainties": [
+    "Q4/UNKNOWN: localização final do contrato Config (domain/interfaces vs domain/contracts vs config/); a justificativa atual ('Project importa Config') não corresponde ao código.",
+    "UNKNOWN/QUESTION TO DEV: tasks_path agregado (.moka/tasks.json) vs spec de um JSON por task (.moka/tasks/<uuid>.json) — qual prevalece para o refactor?",
+    "UNKNOWN/QUESTION TO DEV: enums fixos de Categories/Priority vs C6/FR-T7 (categorias/tags configuráveis por projeto).",
+    "UNKNOWN: camada de embeddings — manter sentence-transformers atrás de uma porta/adaptador ou remover o protótipo? Sem consumidores hoje.",
+    "UNKNOWN: nomenclatura alvo (Runtime.py vs MokaAplication.py; Registry vs Registery; SearchEngine vs SearchEgine) e se renomeações fazem parte do escopo.",
+    "UNKNOWN: criação de Bootstrap/core e DI — a spec aponta, mas o código atual não tem; decisão de arquitetura pertence ao DEV.",
+    "UNKNOWN: tratamento de testes — renomear/mover TestEmblading.py para não colidir com discovery padrão do unittest."
+  ],
+  "confidence": "HIGH",
+  "updated_at": "2026-12-05T16:37:10.951394+00:00"
+}

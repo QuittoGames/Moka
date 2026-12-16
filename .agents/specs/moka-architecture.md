@@ -5,12 +5,12 @@
 | **Document type** | Implementation-contract specification (architecture) |
 | **Project** | Moka |
 | **Status** | **Draft for DEV review** |
-| **Date** | 2026-12-05 (rev. 3); 2026-12-10 (rev. 4); 2026-12-11 (rev. 5) |
-| **Revision** | rev. 3 — §13 re-baselines repository facts and replaces stale §6/§7 assessments; records the DEV-accepted Core/Operation/Action/Runtime/Scheduler direction and additional unresolved questions. C1–C11 and Q1–Q10 are preserved. **rev. 4 (2026-12-10)** appends §14 (retrieval embeddings vs model-input embeddings; Q18 added) without changing C1–C11 or Q1–Q17. **rev. 5 (2026-12-11)** closes the vector/embedding direction (C4, Q3, Q16, Q18, §14), rewrites §13.5 with the DEV's 2026-12-11 Operation/Action semantics, removes embeddings/vector from the reference structure, and records the resulting divergences; C1–C3, C5–C11 are preserved; Q1/Q2/Q4–Q10/Q12–Q15/Q17 remain open, Q11 is resolved within the limits recorded in §13.5/§15.3, and Q3/Q16/Q18 are closed. |
-| **Repository revision at authoring** | branch `dev`, HEAD `03549d2` (`03549d2ed9b9f81ab04d7c899be075665e4a6f6cd770c196bf55193bcdbe1d50`), verified on 2026-12-11. This supersedes the `main` / `eee080f` / `fc1de50` baseline in rev. 2. Earlier rev. 3 text below retains its own historical baseline markers; no new full repository re-baseline was performed for rev. 5. |
+| **Date** | 2026-12-05 (rev. 3); 2026-12-10 (rev. 4); 2026-12-11 (rev. 5); 2026-12-16 (rev. 6) |
+| **Revision** | rev. 3 — §13 re-baselines repository facts and replaces stale §6/§7 assessments; records the DEV-accepted Core/Operation/Action/Runtime/Scheduler direction and additional unresolved questions. C1–C11 and Q1–Q10 are preserved. **rev. 4 (2026-12-10)** appends §14 (retrieval embeddings vs model-input embeddings; Q18 added) without changing C1–C11 or Q1–Q17. **rev. 5 (2026-12-11)** closes the vector/embedding direction (C4, Q3, Q16, Q18, §14), rewrites §13.5 with the DEV's 2026-12-11 Operation/Action semantics, removes embeddings/vector from the reference structure, and records the resulting divergences; C1–C3, C5–C11 are preserved; Q1/Q2/Q4–Q10/Q12–Q15/Q17 remain open, Q11 is resolved within the limits recorded in §13.5/§15.3, and Q3/Q16/Q18 are closed. **rev. 6 (2026-12-16)** executes the DEV-authorized removal of the residual vector code artifacts (`src/moka/infra/embeddings/EmbeddingService.py`, `tests/TestEmblading.py`, the `sentence-transformers` dependency in `pyproject.toml` and its `uv.lock` tree) and updates every passage that described them as still present; no contract, open question, acceptance criterion or roadmap item changes (§16). |
+| **Repository revision at authoring** | branch `dev`, HEAD `03549d2` (`03549d2ed9b9f81ab04d7c899be075665e4a6f6cd770c196bf55193bcdbe1d50`), verified on 2026-12-11. This supersedes the `main` / `eee080f` / `fc1de50` baseline in rev. 2. Earlier rev. 3 text below retains its own historical baseline markers; no new full repository re-baseline was performed for rev. 5. **Rev. 6 (2026-12-16)** was executed on branch `chore/remove-vector-infrastructure`, HEAD `1d720ea` plus the uncommitted changes listed in §16.1. |
 | **Toolchain at authoring** | Python 3.14.7, uv 0.12.8 |
-| **Complements** | `.agents/specs/GENERAL_SPECIFICATION.md` (product specification, v1.2 — updated 2026-12-11) |
-| **Supersedes** | Specific points enumerated in §8; §13 supersedes the stale repository facts and compliance assessment in §6/§7; **rev. 5 (§15) supersedes C4, the vector half of C9, Q3, Q16, Q18, §14 and the embeddings/vector entries of §5.1/§5.2/§7.2/§8.2/§10.2/§13.5/§13.6** |
+| **Complements** | `.agents/specs/GENERAL_SPECIFICATION.md` (product specification, v1.3 — updated 2026-12-16) |
+| **Supersedes** | Specific points enumerated in §8; §13 supersedes the stale repository facts and compliance assessment in §6/§7; **rev. 5 (§15) supersedes C4, the vector half of C9, Q3, Q16, Q18, §14 and the embeddings/vector entries of §5.1/§5.2/§7.2/§8.2/§10.2/§13.5/§13.6**; **rev. 6 (§16) supersedes the remaining "prototype still exists in the repository / removal would be a separate DEV decision" statements about the vector code artifacts in §7.2, §8.1, §13.1, §13.2, §13.5, §13.6 and §15.3** |
 | **Document location rationale** | Agent-facing specification artifact, therefore `.agents/specs/` (AGENTS.md → `.agents/specs/`); all Moka specifications are centralized there per the DEV's 2026-12-10 decision (see the relocation note in `.agents/specs/GENERAL_SPECIFICATION.md`) |
 
 ---
@@ -548,7 +548,7 @@ Snapshot taken **2026-12-03T21:50-03:00** with `git status --porcelain=v1`. None
 | `services/search/` | `Ausente` | Empty. |
 | `services/config/` | `Ausente` | Does not exist. |
 | `infra/persistence/` | `Ausente` | Does not exist. |
-| `infra/embeddings/` | `Fora de escopo` (rev. 5 — closed) | Removed from the active reference with the embedding direction. The prototype `infra/embeddings/EmbeddingService.py` exists in the repository and is neither extended nor removed by this contract (§15.1). |
+| `infra/embeddings/` | `Fora de escopo` (rev. 5 — closed) | Removed from the active reference with the embedding direction. The prototype directory that previously existed was **deleted from the repository on 2026-12-16** by DEV decision (§16); it must not be recreated. |
 | `infra/indexes/` | `Ausente` | Directory exists, empty. |
 | `infra/vector/qdrant/` | `Fora de escopo` (rev. 5 — closed) | Removed with C4 (§4.4). Does not exist and must not be created. |
 | `adapters/cli/` | `Ausente` | Directory exists, empty. |
@@ -755,6 +755,7 @@ Each criterion is written at the level the corresponding decision fixes, and del
 | §13 | DEV-accepted direction (2026-12-05); Q11 resolved | Repository inspection; `.agents/TODO.md` TASK-054 |
 | §14 | Rev. 4 model-input proposal — **closed in rev. 5** | `doc/research/moka-model-input-adapter-research.md` (historical record only) |
 | §15 | Rev. 5 closure and Operation/Action semantics | DEV decisions of 2026-12-08 and 2026-12-11; `.agents/TODO.md` TASK-054 |
+| §16 | Rev. 6 removal of the residual vector code artifacts | DEV decision of 2026-12-16; `.agents/TODO.md` TASK-061 |
 
 ---
 
@@ -766,7 +767,7 @@ Each criterion is written at the level the corresponding decision fixes, and del
 
 **[FACT — rev. 3 historical baseline]** Repository root is `D:\Projects\Python\Moka`; branch `dev`. The rev. 3 inspection replaced rev. 2's stale `main` baseline. **Rev. 5 verified local HEAD as `03549d2` on 2026-12-11**; the older commit identifiers previously recorded here were not retained as current facts. No claim about `origin/dev` synchronization is made by rev. 5.
 
-**[FACT]** At the start of this task, the working tree contained DEV-owned, uncommitted changes: `.agents/TODO.md`, `.vscode/settings.json`, `pyproject.toml`, `uv.lock`; `tests/TestEmblading.py` was untracked. They were inspected and left unchanged. In particular, working-tree `pyproject.toml` adds `sentence-transformers>=6.3.0`; `uv.lock` reflects that dependency. During this task, this specification was updated and the Explorer produced `.agents/protocol/docs/codebase-explorer.json` plus `.agents/protocol/tasks/temp/moka-arch-reorg.json`; those two artifacts are currently untracked. Do not overwrite or discard the DEV's pre-existing work.
+**[FACT]** At the start of this task, the working tree contained DEV-owned, uncommitted changes: `.agents/TODO.md`, `.vscode/settings.json`, `pyproject.toml`, `uv.lock`; `tests/TestEmblading.py` was untracked. They were inspected and left unchanged. In particular, working-tree `pyproject.toml` adds `sentence-transformers>=6.3.0`; `uv.lock` reflects that dependency *(both since removed — §16, 2026-12-16)*. During this task, this specification was updated and the Explorer produced `.agents/protocol/docs/codebase-explorer.json` plus `.agents/protocol/tasks/temp/moka-arch-reorg.json`; those two artifacts are currently untracked. Do not overwrite or discard the DEV's pre-existing work.
 
 **[FACT]** `.agents/` is tracked and contains `TODO.md`, `state.json`, `specs/moka-architecture.md`, and `reviews/config-refactor-audit.json`. `.specify/` is absent; Spec Kit is not initialized. No Spec Kit command was run.
 
@@ -784,7 +785,6 @@ domain/enums/{Categories,Priority,State}.py
 domain/exceptions/{FileAlreadyExistsError,InvalidPathError,NotAFileError}.py
 domain/interfaces/Config.py
 domain/models/{Project,Task}.py
-infra/embeddings/EmbeddingService.py
 infra/persistence/RegisteryService.py
 runtime/MokaAplication.py
 services/config/ConfigService.py
@@ -792,7 +792,7 @@ services/search/SearchEgine.py        # empty
 services/tasks/TasksService.py        # empty
 ```
 
-**[FACT]** No `core/` or `Bootstrap.py`, and no concrete Qdrant/vector/index implementation, exists *(2026-12-05 baseline; `core/` exists at 2026-12-11 — §5.1, §13.5, §15.3)*. The directories `adapters/cli/`, `adapters/mcp/`, `services/projects/`, and `infra/indexes/` exist but are empty. `__pycache__/` directories are runtime artifacts, not source modules.
+**[FACT]** No `core/` or `Bootstrap.py`, and no concrete Qdrant/vector/index implementation, exists *(2026-12-05 baseline; `core/` exists at 2026-12-11 — §5.1, §13.5, §15.3; `infra/embeddings/EmbeddingService.py`, listed in this tree until rev. 6, was removed on 2026-12-16 — §16)*. The directories `adapters/cli/`, `adapters/mcp/`, `services/projects/`, and `infra/indexes/` exist but are empty. `__pycache__/` directories are runtime artifacts, not source modules.
 
 | Module | Verified responsibility/state |
 |---|---|
@@ -806,7 +806,7 @@ services/tasks/TasksService.py        # empty
 | `Task.py` | Dataclass with task fields/properties; no serialization, revision, indexing metadata, claim identity or `content_hash`. Unused imports include `ast.Not`, `curses.noecho`, `pickle.NONE`, and `importlib.resources.read_text`. |
 | `Categories.py`, `Priority.py`, `State.py` | Fixed enums: categories `BUG/FEATURE/FOR_DEV/FOR_AGENT`; priority only `NORMAL`; eight states including `COMPLETE` (not `DONE`). Categories conflict with C6's project-configurable requirement. |
 | `RegisteryService.py` | Low-level file read/write; write uses same-directory temporary file, flush/fsync and `os.replace`. Cleanup catches only `OSError` (audit finding F-1). It is not a logical write coordinator. |
-| `EmbeddingService.py` | Incomplete direct Sentence Transformers prototype: `encode(config)` lacks `self` and uses `config.model`; provider/service ownership is unresolved. **Out of scope since rev. 5 (§15.1)** — recorded, not extended or removed. |
+| `EmbeddingService.py` | Incomplete direct Sentence Transformers prototype: `encode(config)` lacks `self` and uses `config.model`; provider/service ownership was unresolved. **Out of scope since rev. 5 (§15.1) and deleted from the repository on 2026-12-16 (§16)** — this row is a historical record. |
 | `SearchEgine.py`, `TasksService.py` | Empty files (0 bytes); do not populate merely to match a tree. |
 
 **[FACT]** The project audit artifacts are the audit document `config-refactor-audit.md` under the `doc` audits directory and `.agents/reviews/config-refactor-audit.json`; their recorded result is APPROVED WITH MINOR ISSUES, findings F-1–F-8.
@@ -817,7 +817,7 @@ services/tasks/TasksService.py        # empty
 |---|---|
 | `python -m compileall -q src tests` | **passed**, exit 0. |
 | `.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"` | **passed**, 26/26 tests. |
-| Default `python -m unittest discover -s tests` | **failed**, one import error: untracked `tests/TestEmblading.py` requires missing `numpy` under the PATH interpreter. Explorer also recorded that default discovery with `.venv` advances past NumPy but fails on missing `onnxruntime`. This is a DEV working-tree script, not evidence of a product test failure. |
+| Default `python -m unittest discover -s tests` | **failed**, one import error: untracked `tests/TestEmblading.py` requires missing `numpy` under the PATH interpreter. Explorer also recorded that default discovery with `.venv` advances past NumPy but fails on missing `onnxruntime`. This is a DEV working-tree script, not evidence of a product test failure. *(Historical: `TestEmblading.py` was removed on 2026-12-16 and default discovery now passes — §16.)* |
 | `uv build --offline` | **passed**, source distribution and wheel built. |
 | Imports of source modules | **failed for `moka.domain.models.Task` on Windows** with `ModuleNotFoundError: _curses` due to `from curses import noecho`; other checked imports succeeded. |
 | Runtime import-time configuration I/O | **passed**: importing `moka.runtime.MokaAplication` succeeds without loading configuration. The old rev. 2 D-01 import-time I/O observation is resolved. |
@@ -886,7 +886,7 @@ Do not create every listed package now. This candidate omits current `domain/int
 
 **[DECISION — configuration semantics reaffirmed by DEV, 2026-12-05]** Keep typed `GlobalConfig`; `ConfigService` loads project-local overrides from `Project.config_path` as plain data; do not create `ProjectConfig`; preserve `Defaults → GlobalConfig → Project-local data → CLI Overrides → ResolvedConfig`. Q4 continues to block relocating `Config`.
 
-**Embeddings — CLOSED (2026-12-11):** the `EmbeddingService`/`EmbeddingProvider` split question (Q16) is closed with the embedding direction (§15.1). The existing `infra/embeddings/EmbeddingService.py` is a pre-existing prototype outside scope; this contract neither extends nor removes it.
+**Embeddings — CLOSED (2026-12-11):** the `EmbeddingService`/`EmbeddingProvider` split question (Q16) is closed with the embedding direction (§15.1). The pre-existing `infra/embeddings/EmbeddingService.py` prototype was **deleted from the repository on 2026-12-16** by DEV decision (§16); this contract neither extended nor removed it before that decision.
 
 **Search — DECISION C9:** `SearchService` remains the single public search entry point; textual matching and metadata filters may be internal. The textual algorithm, ordering policy and composition rules stay open under Q2. No vector mechanism exists.
 
@@ -913,11 +913,11 @@ Do not create every listed package now. This candidate omits current `domain/int
 | `domain/enums/State.py` | Keep domain location | Fixed vocabulary C6 | `COMPLETE` vs `DONE` unresolved; no rename | Q5 gate |
 | `domain/enums/Priority.py` | Keep pending decision | Current fixed `NORMAL`; configurability unknown | None absent explicit decision | No priority decision in C1–C11 |
 | `infra/persistence/RegisteryService.py` | Keep `infra/persistence/` | Low-level I/O, not logical coordinator | Preserve atomic write behavior; no concurrency claim | `test_registry_service.py` |
-| `infra/embeddings/EmbeddingService.py` | **No destination — out of scope (rev. 5)** | The embedding direction was closed (§15.1); Q16 no longer applies. The file is a pre-existing prototype. | This contract does not authorize extending, repairing, moving or deleting it | None. Removing it would be a separate DEV decision |
+| `infra/embeddings/EmbeddingService.py` | **No destination — removed from the repository (2026-12-16)** | The embedding direction was closed (§15.1); Q16 no longer applies. The prototype was deleted by explicit DEV decision (§16). | Deleted; must not be recreated | Verified gone; `pyproject.toml` no longer declares `sentence-transformers` |
 | `services/search/SearchEgine.py` | Possible removal/replacement with `SearchService` later | Empty, no consumers; C9 public port not implemented | Deleting empty module can break external imports; confirm API consumers first | Search tests absent; DEV approval |
 | `services/tasks/TasksService.py` | Possible removal/replacement later | Empty, no consumers | Deleting empty module can break external imports; confirm first | Task service tests absent; DEV approval |
 
-No source file is moved, renamed, deleted or created by this specification. `documentation/codebase-explorer` produced a global report and task-context artifact before its session ended with a usage-limit error; both pass the local schema/freshness inspection. The report confirms no local consumers for `Task`, `EmbeddingService`, `SearchEgine` or `TasksService`. Its code/import findings remain useful because source files were not changed; its documentation/spec and worktree snapshot predates this revision and must not be reused for those fields without revalidation. External consumer completeness remains unknown.
+No source file is moved, renamed, deleted or created by this specification. `documentation/codebase-explorer` produced a global report and task-context artifact before its session ended with a usage-limit error; both pass the local schema/freshness inspection. The report confirms no local consumers for `Task`, `EmbeddingService`, `SearchEgine` or `TasksService` *(the absence of consumers is what made the later deletion of `EmbeddingService.py` safe — §16)*. Its code/import findings remain useful because source files were not changed; its documentation/spec and worktree snapshot predates this revision and must not be reused for those fields without revalidation. External consumer completeness remains unknown.
 
 ### 13.7 Product-documentation reconciliation and planning conflicts
 
@@ -1039,9 +1039,9 @@ The technical record formerly in this section was removed on 2026-12-11 (Revisio
 | `src/moka/core/runtime/Runtime.py` | `class Runtime(Protocol[OperationT, ResultT])` with `def execute(self, operation) -> ResultT`; docstring "Coordinates the complete lifecycle of an operation". | **Consistent in spirit with C1**; the wording "operation" predates the new hierarchy. |
 | `src/moka/core/runtime/OperationScheduler.py` | `class OperationScheduler(Protocol[OperationT])` with `def schedule(self, operation) -> None`; docstring "Controls admission, concurrency and scheduling, not write coordination". | **Consistent with Q12 being open**; it explicitly does not claim the C5 write boundary. |
 | `src/moka/core/runtime/MokaAplication.py` | Application composition root retaining a singleton project. | **Diverges from C3** (explicit per-operation target); recorded in §13.4. |
-| `src/moka/infra/embeddings/EmbeddingService.py` | Incomplete Sentence Transformers prototype; `pyproject.toml` declares `sentence-transformers>=6.3.0`. | **Out of scope** (§15.1). Not extended, not removed by this contract. |
+| `src/moka/infra/embeddings/EmbeddingService.py` | Incomplete Sentence Transformers prototype; `pyproject.toml` declared `sentence-transformers>=6.3.0`. | **Removed from the repository on 2026-12-16** (§16). The row is a historical record; the dependency is gone from `pyproject.toml` and `uv.lock`. |
 
-**[DECISION]** This revision does **not** authorize editing any of these files. Renaming, retyping or retiring them is implementation work that follows the normal workflow and, where it touches contracts, the DEV's decision.
+**[DECISION]** Rev. 5 did **not** authorize editing any of these files. Renaming, retyping or retiring them is implementation work that follows the normal workflow and, where it touches contracts, the DEV's decision. *(Rev. 6 records the one exception the DEV later authorized: the deletion of `EmbeddingService.py` — §16. The other files remain untouched.)*
 
 ### 15.4 Closed and superseded index
 
@@ -1069,9 +1069,45 @@ The technical record formerly in this section was removed on 2026-12-11 (Revisio
 ### 15.6 Verification of this revision
 
 - Edited artifacts in the specification stage: `.agents/specs/moka-architecture.md` and `.agents/specs/GENERAL_SPECIFICATION.md`. In the coordination stage, the main agent also updates `.agents/TODO.md`, `.agents/state.json` and the closure header of `doc/research/moka-model-input-adapter-research.md` under the same DEV decision.
-- No source file, test, `pyproject.toml`, `uv.lock` or `README.md` is modified by this cleanup; no Git command that mutates history or index is run. Pre-existing working-tree changes in those files are preserved.
+- No source file, test, `pyproject.toml`, `uv.lock` or `README.md` is modified by this cleanup; no Git command that mutates history or index is run. Pre-existing working-tree changes in those files are preserved. *(Rev. 6 later records the separate, explicitly authorized removal of the vector artifacts — §16.)*
 - **Known limitations:** §6 and §13.2 keep their original baselines (2026-12-03 / 2026-12-05) and were not fully re-verified; §6.4 command results are historical; Q17 is unresolved; the code/docstring divergences in §15.3 remain in the source.
 
 ---
 
-**End of document.** Draft for DEV review. It records approved decisions and architectural direction; it approves nothing itself and authorizes no code change.
+## 16. Revision 6 — removal of the residual vector code artifacts (2026-12-16)
+
+> **Authority.** Explicit DEV decision of 2026-12-16 authorizing the completion of the vector scope removal at repository level (the same decision that selected "remoção completa"). This section **records** an executed, verified change. It approves nothing new.
+
+### 16.1 What was removed
+
+**[DECISION — DEV, 2026-12-16, executed and verified]**
+
+- `src/moka/infra/embeddings/EmbeddingService.py` and its `__pycache__` — the incomplete Sentence Transformers prototype — deleted; the `infra/embeddings/` directory no longer exists;
+- `tests/TestEmblading.py` — the sentence-transformers smoke script — deleted;
+- `pyproject.toml` — the `"sentence-transformers>=6.3.0"` dependency removed (`dependencies = []`);
+- `uv.lock` — regenerated; 76 transitive packages removed, including `sentence-transformers`, `torch`, `transformers`, `tokenizers`, `scikit-learn`, `scipy`, `numpy` and the CUDA/Hugging Face trees;
+- `.venv` — synchronized with the new lock (`uv sync` uninstalled the same tree).
+
+### 16.2 What was not touched
+
+**[FACT]** No other source file, test, specification, configuration or dependency was modified. In particular: `src/moka/core/protocol/{Operation,Action}.py`, `src/moka/core/runtime/*`, `src/moka/domain/*`, `RegisteryService.py` and the remaining test modules are untouched; `README.md` needed no change (it carries no vector reference). The historical research report `doc/research/moka-model-input-adapter-research.md` and the historical snapshots under `.agents/protocol/` and `.agents/reviews/` remain as closed/historical records.
+
+### 16.3 Verification
+
+| Check | Result |
+|---|---|
+| `uv lock` | **passed** — resolved and removed the full embedding dependency tree. |
+| `uv sync` | **passed** — 49 installed packages uninstalled from `.venv`. |
+| `python -m unittest discover -s tests` (default discovery) | **passed** — 31 tests, OK (previously 1 import error caused by `TestEmblading.py`). |
+| Repository search for `sentence_transformers`, `qdrant`, `infra/embeddings`, `TestEmblading` in live code/config | **zero occurrences** outside historical records (`.agents/protocol/`, `.agents/reviews/`, this document and the research report). |
+
+### 16.4 Consequences
+
+- The vector scope removal recorded in §15.1 is now complete at every level: requirements, contracts, roadmap, decisions, code and dependencies.
+- The passages in §7.2, §8.1, §13.1, §13.2, §13.5, §13.6, §15.3 and §15.6 that described the prototype as "present but out of scope" or "removal would be a separate DEV decision" are superseded by this section.
+- No open question changes: Q3/Q16/Q18 remain closed; Q1/Q2/Q4–Q10/Q12–Q15/Q17 remain open exactly as recorded. No new decision, guarantee or abstraction is introduced.
+- Reintroducing any embedding/vector code or dependency requires a new explicit DEV decision.
+
+---
+
+**End of document.** Draft for DEV review. It records approved decisions and architectural direction; it approves nothing itself. Code changes appear only where an explicit DEV decision is recorded (§16).

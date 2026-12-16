@@ -11,6 +11,8 @@
 | **Autoridade** | Documento histórico, não requisito nem dependência da arquitetura atual. Em TASK-058 o DEV decidiu **não** seguir com model-input adapters; toda a infraestrutura vetorial foi removida do escopo ativo. |
 
 > **Nota de encerramento (2026-12-11).** O conteúdo abaixo é preservado como evidência da investigação original. Não deve ser usado para orientar implementação, planejamento ou contratos atuais do Moka. As especificações autoritativas em `.agents/specs/` registram a remoção de embeddings, Qdrant, recuperação vetorial e adapters por decisão do DEV.
+>
+> **Nota de atualização (2026-12-16).** Os artefatos locais citados na lista de locais da §12 — `pyproject.toml` com `sentence-transformers>=6.3.0` e `src/moka/infra/embeddings/EmbeddingService.py` — foram **removidos do repositório** por decisão do DEV (`.agents/TODO.md` TASK-061). A lista permanece como registro do que existia na data desta pesquisa; nenhum deles é mais um insumo do projeto.
 
 ## 0. Como ler este relatório
 

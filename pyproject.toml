@@ -8,9 +8,7 @@ authors = [
     { name = "QuittoGames", email = "gustavomoreiraquitto@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = [
-    "sentence-transformers>=6.3.0",
-]
+dependencies = []
 
 [project.scripts]
 moka = "moka.Main:main"

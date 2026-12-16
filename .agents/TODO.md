@@ -48,7 +48,11 @@
    busca semântica/vetorial e fusão híbrida não são trabalho ativo nem
    decisão futura pendente. Pesquisas anteriores são apenas histórico.
    Busca ativa = textual + filtros determinísticos; BM25 continua candidato
-   não aprovado. Nenhuma task desta revisão autoriza alterar código agora.
+   não aprovado. **Remoção concluída no nível de código em 2026-12-16
+   (TASK-061):** o protótipo `infra/embeddings/EmbeddingService.py`, o
+   script `tests/TestEmblading.py` e a dependência `sentence-transformers`
+   (pyproject + uv.lock) foram removidos por decisão explícita do DEV.
+   Reintroduzir qualquer um exige nova decisão explícita.
 
 ## Legenda
 
@@ -814,6 +818,27 @@
 
 ## Completed
 
+- [x] [H] (DEV) (DECISION) TASK-061 — Remover os resíduos de código da
+  infraestrutura vetorial
+  - Decisão: **remoção completa** autorizada pelo DEV em 2026-12-16,
+    estendendo o encerramento de escopo de 2026-12-11 ao nível de código.
+  - Escopo executado: deletado `src/moka/infra/embeddings/EmbeddingService.py`
+    (protótipo Sentence Transformers, sem consumidores) e
+    `tests/TestEmblading.py`; removida a dependência
+    `sentence-transformers>=6.3.0` do `pyproject.toml`; `uv.lock`
+    regenerado (76 pacotes transitivos removidos, incluindo torch e
+    transformers); `.venv` sincronizado com `uv sync`.
+  - Validação: `python -m unittest discover -s tests` (descoberta padrão)
+    → 31 testes, OK — antes falhava com 1 import error por
+    `TestEmblading.py`. Busca no repositório por `sentence_transformers`,
+    `qdrant`, `infra/embeddings` e `TestEmblading` → zero ocorrências em
+    código/configuração ativos.
+  - Fora do escopo (não tocados): demais arquivos de `src/`, demais
+    testes, specs, `README.md`, `doc/`. Reintroduzir qualquer artefato
+    vetorial exige nova decisão explícita do DEV.
+  - Rastreabilidade: `.agents/specs/moka-architecture.md` §16 (rev. 6) e
+    `.agents/specs/GENERAL_SPECIFICATION.md` §13/§25 (v1.3, Revision 6).
+
 - [x] [H] (DEV) TASK-054 — Decisão Q11: Action executável e Operation
   como Structural Protocol
   - Decisão 2026-12-08: Action usa contrato executável; Operation usa
@@ -939,11 +964,12 @@
   representam trabalho ativo. TASK-006 DECIDIDA (mover agora) → TASK-007
   liberada, ainda aguardando plano arquivo-a-arquivo e execução cuidadosa
   sem stagear alterações existentes.
-- **OUT-OF-SCOPE FINDING (registrado, não corrigido):** nome
-  `tests/TestEmblading.py` não segue o padrão `test_*.py` do discovery
-  configurado no `.vscode/settings.json` (e contém código de módulo
-  executável); renomear/reestruturar excede o escopo autorizado — vira
-  decisão do DEV se quiser cobri-lo pelo Test Explorer.
+- **OUT-OF-SCOPE FINDING (encerrado em 2026-12-16):** nome
+  `tests/TestEmblading.py` não seguia o padrão `test_*.py` do discovery
+  configurado no `.vscode/settings.json` (e continha código de módulo
+  executável). O arquivo foi removido junto com a infraestrutura vetorial
+  (TASK-061), encerrando o finding; a descoberta padrão do unittest roda
+  os 31 testes sem erros.
 - **Idempotência:** ao reexecutar o scheduler, atualizar esta task list
   existente - nunca duplicar IDs.
 - **DECISÃO DO DEV (2026-12-10) — centralização de specs:** `.agents/specs/`
@@ -962,6 +988,14 @@
   com adapters. Não há OD-25/Q18 aberta nem implementação futura pendente.
   O relatório `doc/research/moka-model-input-adapter-research.md` está
   marcado como pesquisa encerrada e não é dependência da arquitetura.
+- **DECISÃO DO DEV (2026-12-16) — remoção dos artefatos de código
+  vetoriais (TASK-061):** completando a decisão de 2026-12-11, o DEV
+  autorizou e foi executada a remoção de
+  `src/moka/infra/embeddings/EmbeddingService.py`,
+  `tests/TestEmblading.py` e da dependência `sentence-transformers`
+  (`pyproject.toml` + `uv.lock`). O escopo vetorial agora está encerrado
+  em todos os níveis: requisitos, contratos, roadmap, decisões, código e
+  dependências. Nenhum outro arquivo de código foi alterado.
 - **Escopo de busca preservado:** busca textual e filtros determinísticos
   sem IA, atrás de um único port público. Algoritmo e formato continuam nas
   decisões abertas existentes (OD-03/04/05/18; Q2/Q6). BM25 é candidato,

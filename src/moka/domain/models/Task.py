@@ -1,8 +1,4 @@
-from ast import Not
-from curses import noecho
 from dataclasses import dataclass, field
-from importlib.resources import read_text
-from pickle import NONE
 from typing import List
 from uuid import UUID
 from datetime import UTC, datetime
@@ -10,6 +6,7 @@ from datetime import UTC, datetime
 from moka.domain.enums.Categories import Categories
 from moka.domain.enums.State import State
 from moka.domain.enums.Priority import Priority
+
 
 @dataclass
 class Task:
@@ -36,7 +33,7 @@ class Task:
     def updateDate(self) -> None:
         self._updateAt = datetime.now(UTC)
 
-    def addParentTask(self,depency:UUID) -> None:
+    def addParentTask(self, depency: UUID) -> None:
         self.depends_on.append(depency)
 
     def getParentsTask(self) -> List[UUID]:

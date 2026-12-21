@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from re import I
 from tempfile import NamedTemporaryFile
+from typing import Any
 
 from moka.domain.exceptions.NotAFileError import NotAFileError
 
@@ -21,6 +22,18 @@ class RegisteryService:
 
         with path.open("r", encoding="utf-8") as file:
             return file.read()
+
+
+    # return json class type for client , for searchs in jsons
+    @staticmethod
+    def readJson(path: Path) -> str | Any:
+        if not path.exists():
+            return None
+        if not path.is_file():
+            raise NotAFileError(f"Path is not a file: {path}")
+
+        with path.open("r", encoding="utf-8") as file:
+            return json.load(file)
 
     @staticmethod
     def write(path: Path, content: str) -> None:
